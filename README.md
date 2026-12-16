@@ -13,6 +13,12 @@ MES306TC 原子级材料模拟课程学习资料与中文图文笔记。
 | Week Five | Lecture 17–20 | SOC（本征/Rashba/Dresselhaus）、Berry 相位与 Z₂、Wilson loop | [Week_Five/学习笔记](Week_Five/学习笔记/README.md) |
 | Week Six | Lecture 21–24 | 线性响应与 Kubo 公式、Kubo–Greenwood 电导率及应用 | [Week_Six/学习笔记](Week_Six/学习笔记/README.md) |
 | Week Seven | Lecture 25–28 | Landauer–Büttiker、NEGF、非弹性散射与量子器件 | [Week_Seven/学习笔记](Week_Seven/学习笔记/README.md) |
+| Week Eight | Lecture 29–31 | OpenMP、MPI 与 Hybrid 并行计算（Kubo–Greenwood / NEGF 实战） | [Week_Eight/学习笔记](Week_Eight/学习笔记/README.md) |
+| Week Nine | Lecture 33–36 | 多体问题、DFT 理论与泛函/基组/SCF、DFT 到 TB/NEGF 接口 | [Week_Nine/学习笔记](Week_Nine/学习笔记/README.md) |
+| Week Ten | Lecture 37 | OpenMX 参数与收敛实战（电荷振荡、基组、LDA/GGA、DFT-D3） | [Week_Ten/学习笔记](Week_Ten/学习笔记/README.md) |
+| Week Eleven | Lecture 41 | 3C-SiC 第一性原理能带调控（$n$/$p$ 型与等电子掺杂） | [Week_Eleven/学习笔记](Week_Eleven/学习笔记/README.md) |
+| Week Twelve | Lecture 45 | OpenMX 实空间 $H/S$ 提取、非共线 SOC 与 Wannier 化降维 | [Week_Twelve/学习笔记](Week_Twelve/学习笔记/README.md) |
+| Week Thirteen | Week 13 | 石墨烯/Co 异质结自旋轨道力矩（SOT）与轨道力矩（OT） | [Week_Thirteen/学习笔记](Week_Thirteen/学习笔记/README.md) |
 
 ## 课件截图
 
@@ -20,7 +26,7 @@ MES306TC 原子级材料模拟课程学习资料与中文图文笔记。
 
 ## 中文解释
 
-本仓库整理第 1–7 周共 28 份讲义，每周配一套 Markdown 笔记。第一周 8 份；第二至七周每周 9 份，比第一周多一份 `08_代码导读.md`，逐段解读课上的 Fortran 程序：
+本仓库整理第 1–13 周共 39 份讲义，每周配一套中文图文 Markdown 笔记（第 1、9、13 周不含课程代码，其余各周均附 `Codes/` 算例与代码导读）：
 
 ```text
 Week_X/
@@ -45,6 +51,9 @@ Week_X/
   → 自旋轨道耦合与拓扑不变量（W5）
   → 线性响应电导率 Kubo–Greenwood（W6）
   → 器件输运 Landauer / NEGF（W7）
+  → 并行计算加速 OpenMP / MPI / Hybrid（W8）
+  → 密度泛函理论 DFT 与第一性原理实践（W9–W11）
+  → 实空间 H/S 提取、Wannier 化与 SOT/OT 输运（W12–W13）
 ```
 
 ## 原理深入
@@ -56,7 +65,7 @@ Week_X/
 3. 学习补充推导、适用条件与可手算的验证方法。
 4. 沿 Ref 回到原 PDF 页码，或查阅延伸参考资料。
 
-截图宽 1920 像素，共 522 张，覆盖全部讲义除封面、结束页外的页面。笔记按主题选图，原图中的笔误不做涂改，而在正文和勘误页说明。各周 `08_代码导读.md` 对课程代码的归一化、单位与已知问题做了核验（例如第四周三种 DOS 展宽相差自旋因子 2、第五周次近邻距离计算、第六周电导率单位），供完成实验与课程作业时参考。公式使用 Markdown + LaTeX；可在 GitHub 或支持数学公式的编辑器中阅读。
+截图宽 1920 像素，覆盖第 1–13 周全部讲义除封面、结束页外的页面。笔记按主题选图，原图中的笔误不做涂改，而在正文和勘误页说明。各周代码导读对课程代码的归一化、单位、并行策略与已知问题做了核验（例如第四周三种 DOS 展宽相差自旋因子 2、第五周次近邻距离计算、第六周电导率单位、第十二周 Hartree/eV 单位换算），供完成实验与课程作业时参考。公式使用 Markdown + LaTeX；可在 GitHub 或支持数学公式的编辑器中阅读。
 
 ## Ref
 

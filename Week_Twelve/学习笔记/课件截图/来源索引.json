@@ -1,0 +1,33 @@
+{
+  "method": "pymupdf full-page rendering (1920px width); no content modifications",
+  "page_numbering": "physical PDF pages, including cover",
+  "sources": [
+    {
+      "pdf": "Lecture_Forty_Five.pdf",
+      "sha256": "ee2768a12368d013e4de8362c85d44b95cb03045b4d45a0c201c76d325151055",
+      "pdf_pages": 20,
+      "rendered_pages": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19
+      ],
+      "width": 1920,
+      "images": 18
+    }
+  ]
+}

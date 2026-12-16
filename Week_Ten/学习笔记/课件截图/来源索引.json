@@ -1,0 +1,34 @@
+{
+  "method": "pymupdf full-page rendering (1920px width); no content modifications",
+  "page_numbering": "physical PDF pages, including cover",
+  "sources": [
+    {
+      "pdf": "Lecture_Thirty_Seven.pdf",
+      "sha256": "d90c43fdd4f0ffb54af8f91e7cb27b6c9cdae60a014525cdde3854e0e150a4c7",
+      "pdf_pages": 21,
+      "rendered_pages": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15,
+        16,
+        17,
+        18,
+        19,
+        20
+      ],
+      "width": 1920,
+      "images": 19
+    }
+  ]
+}

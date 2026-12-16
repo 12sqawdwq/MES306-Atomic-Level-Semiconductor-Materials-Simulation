@@ -1,0 +1,29 @@
+{
+  "method": "pymupdf full-page rendering (1920px width); no content modifications",
+  "page_numbering": "physical PDF pages, including cover",
+  "sources": [
+    {
+      "pdf": "Lecture_Notes_for_Week_Thirteen.pdf",
+      "sha256": "f126ce8950df6ce6c781fc305ede4c4cf7597129ed6f584ef82522cdddf3d411",
+      "pdf_pages": 16,
+      "rendered_pages": [
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10,
+        11,
+        12,
+        13,
+        14,
+        15
+      ],
+      "width": 1920,
+      "images": 14
+    }
+  ]
+}

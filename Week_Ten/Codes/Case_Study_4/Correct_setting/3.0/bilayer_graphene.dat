@@ -1,0 +1,46 @@
+System.CurrentDirectory ./
+System.Name bilayer_Graphene
+level.of.stdout 1
+level.of.fileout 1
+Filename.scfout bilayer_Graphene.scfout
+DATA.PATH /gpfs/spack/opt/linux-rocky8-icelake/gcc-8.5.0/x-openmx-4.0-jvmvuoizxzm5nrl3fmy42k447ble2uro/DFT_DATA19
+
+Species.Number 1
+<Definition.of.Atomic.Species
+ C C7.0-s3p2d2 C_PBE19
+Definition.of.Atomic.Species>
+Atoms.Number 4
+Atoms.SpeciesAndCoordinates.Unit Frac
+<Atoms.SpeciesAndCoordinates
+1 C 0.0 0.0 0.552 2.0 2.0
+2 C 0.0 0.0 0.432 2.0 2.0
+3 C 0.666666666 0.333333333 0.552 2.0 2.0
+4 C 0.333333333 0.666666666 0.432 2.0 2.0
+Atoms.SpeciesAndCoordinates>
+Atoms.UnitVectors.Unit Ang
+<Atoms.UnitVectors
+2.46 0.0 0.0
+-1.23 2.1304225263 0.0
+0.0 0.0 25.0
+Atoms.UnitVectors>
+
+Scf.Xc.Type GGA-PBE
+scf.energycutoff 250.0
+scf.Kgrid 11 11 1
+scf.EigenvalueSolver Band
+scf.Mixing.Type rmm-diisk
+scf.Mixing.History 5
+scf.Mixing.Weight 0.2
+scf.ElectronicTemperature 300.0
+scf.maxIter 60
+scf.criterion 1.0e-6
+# Van der Waals (DFT-D3) Correction Parameters for Bilayer Graphene
+# Key modification: For 2D systems, calculate van der Waals forces only in a and b directions,
+# and turn it off in the c direction (vacuum layer) to prevent spurious adsorption across vacuum cells
+scf.dftD on # Enable dispersion correction
+version.dftD 3 # Use DFT-D3 version
+DFTD3.damp bj # Use recommended Becke-Johnson damping function
+DFTD.Unit AU # Cutoff radius unit (Bohr)
+DFTD.rcut_dftD 100.0 # Two-body interaction cutoff radius (~52.9 Angstroms)
+DFTD.cncut_dftD 40 # Coordination number calculation cutoff radius (~21.2 Angstroms)
+DFTD.IntDirection 1 1 0
