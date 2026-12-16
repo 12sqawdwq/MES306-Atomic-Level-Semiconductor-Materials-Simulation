@@ -137,15 +137,55 @@ contains
     !$omp end parallel do
   end subroutine compute_negf_transmission
 
+  subroutine compute_landauer_iv(cfg, egrid, trans, vgrid, current_a)
+    ! Landauer-Buttiker finite-bias current:
+    !   I(V) = (2e/h) * int T(E) * [f_L(E) - f_R(E)] dE
+    ! with mu_L = +eV/2, mu_R = -eV/2, dE in eV -> (2e/h)*(1 eV) = G0_SI * 1 V (in Amperes)
+    type(sim_config_t), intent(in) :: cfg
+    real(dp), intent(in)  :: egrid(cfg%negf_ne), trans(cfg%negf_ne)
+    real(dp), intent(out) :: vgrid(cfg%negf_nv), current_a(cfg%negf_nv)
+
+    integer :: iv, ie, nv, ne
+    real(dp) :: dv, de, vbias, kbt, mu_l, mu_r, f_l, f_r, arg_l, arg_r, integ, wt
+
+    nv  = cfg%negf_nv
+    ne  = cfg%negf_ne
+    kbt = max(1.0e-6_dp, KB_EV * cfg%temp_k)
+    de  = (cfg%negf_emax - cfg%negf_emin) / real(max(1, ne - 1), dp)
+    dv  = (cfg%negf_vmax - cfg%negf_vmin) / real(max(1, nv - 1), dp)
+
+    do iv = 1, nv
+      vbias = cfg%negf_vmin + real(iv - 1, dp) * dv
+      vgrid(iv) = vbias
+      mu_l =  0.5_dp * vbias
+      mu_r = -0.5_dp * vbias
+
+      integ = 0.0_dp
+      do ie = 1, ne
+        arg_l = max(-100.0_dp, min(100.0_dp, (egrid(ie) - mu_l) / kbt))
+        arg_r = max(-100.0_dp, min(100.0_dp, (egrid(ie) - mu_r) / kbt))
+        f_l = 1.0_dp / (1.0_dp + exp(arg_l))
+        f_r = 1.0_dp / (1.0_dp + exp(arg_r))
+        wt = 1.0_dp
+        if (ie == 1 .or. ie == ne) wt = 0.5_dp
+        integ = integ + wt * trans(ie) * (f_l - f_r) * de
+      end do
+
+      current_a(iv) = G0_SI * integ
+    end do
+  end subroutine compute_landauer_iv
+
   subroutine run_negf_transport(cfg)
     type(sim_config_t), intent(in) :: cfg
-    real(dp), allocatable :: egrid(:), trans(:)
+    real(dp), allocatable :: egrid(:), trans(:), vgrid(:), current_a(:)
     real(dp) :: aspect_ratio, g_si, g_g0, sig_si, sig_e2h
-    integer :: ie, iunit, nx
-    character(len=256) :: fname, fname_cond
+    integer :: ie, iv, iunit, nx
+    character(len=256) :: fname, fname_cond, fname_iv
 
     allocate(egrid(cfg%negf_ne), trans(cfg%negf_ne))
+    allocate(vgrid(cfg%negf_nv), current_a(cfg%negf_nv))
     call compute_negf_transmission(cfg, egrid, trans)
+    call compute_landauer_iv(cfg, egrid, trans, vgrid, current_a)
 
     fname = trim(cfg%out_prefix) // '_negf_trans.dat'
     open(newunit=iunit, file=trim(fname), status='replace', action='write')
@@ -172,11 +212,22 @@ contains
     end do
     close(iunit)
 
+    fname_iv = trim(cfg%out_prefix) // '_negf_iv.dat'
+    open(newunit=iunit, file=trim(fname_iv), status='replace', action='write')
+    write(iunit, '(A)') '# V(V)  I(A)  I(uA)'
+    do iv = 1, cfg%negf_nv
+      write(iunit, '(F12.6, 2ES16.6)') vgrid(iv), current_a(iv), current_a(iv) * 1.0e6_dp
+    end do
+    close(iunit)
+
     print '(A,A)', 'NEGF transmission written: ', trim(fname)
     print '(A,A)', 'NEGF conductance written : ', trim(fname_cond)
+    print '(A,A)', 'NEGF I-V curve written   : ', trim(fname_iv)
     print '(A,F12.6,A,F12.6)', '  T(E=0) = ', trans((cfg%negf_ne + 1) / 2), '  max T = ', maxval(trans)
     print '(A,ES12.4,A)', '  sigma_eff(max) = ', maxval(trans) * G0_SI * aspect_ratio, ' S'
-    deallocate(egrid, trans)
+    print '(A,F10.4,A,F10.4,A)', '  I(V=0.5V) = ', current_a(minloc(abs(vgrid - 0.5_dp), 1))*1e6_dp, &
+         ' uA,  I(V=2.0V) = ', current_a(cfg%negf_nv)*1e6_dp, ' uA'
+    deallocate(egrid, trans, vgrid, current_a)
   end subroutine run_negf_transport
 
 end module tb_negf
