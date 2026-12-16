@@ -1,5 +1,5 @@
 &sim_params
-  task_mode    = 'check_model'
+  task_mode    = 'kubo'
   out_prefix   = '../data/pristine'
   a_lat        = 2.46d0
   t_hop        = -2.7d0
