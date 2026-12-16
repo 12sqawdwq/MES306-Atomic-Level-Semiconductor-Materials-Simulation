@@ -1,0 +1,128 @@
+module tb_params
+  implicit none
+  integer, parameter :: dp = selected_real_kind(15, 307)
+
+  ! Fundamental physical constants (SI & eV-Angstrom conversions)
+  real(dp), parameter :: PI       = 3.14159265358979323846_dp
+  real(dp), parameter :: E_CHARGE = 1.602176634e-19_dp       ! C
+  real(dp), parameter :: H_PLANCK = 6.62607015e-34_dp        ! J*s
+  real(dp), parameter :: HBAR     = H_PLANCK / (2.0_dp * PI) ! J*s
+  real(dp), parameter :: KB_EV    = 8.617333262e-5_dp        ! eV/K
+  real(dp), parameter :: G0_SI    = 2.0_dp * E_CHARGE**2 / H_PLANCK ! 2e^2/h in S
+
+  type :: sim_config_t
+    character(len=32)  :: task_mode = 'check_model'
+    character(len=128) :: out_prefix = '../data/pristine'
+
+    ! Tight-binding graphene parameters
+    real(dp) :: a_lat    = 2.46_dp     ! Angstrom
+    real(dp) :: t_hop    = -2.7_dp     ! eV (nearest-neighbor hopping)
+    real(dp) :: gap_delta = 0.0_dp     ! eV (sublattice staggered potential: +delta/2, -delta/2)
+
+    ! Kubo-Greenwood parameters
+    integer  :: kg_nkx   = 400
+    integer  :: kg_nky   = 400
+    integer  :: kg_ne    = 401
+    real(dp) :: kg_emin  = -5.0_dp
+    real(dp) :: kg_emax  = 5.0_dp
+    real(dp) :: kg_eta   = 0.05_dp     ! eV broadening
+
+    ! NEGF parameters (armchair/zigzag orthogonal strip along x, periodic k_y)
+    integer  :: negf_nx_lead   = 1     ! principal layer length in orthogonal cells
+    integer  :: negf_nx_dev    = 4     ! central device length in orthogonal cells
+    integer  :: negf_ny_cell   = 1     ! transverse width repeat
+    integer  :: negf_nky       = 100   ! transverse k_y points
+    integer  :: negf_ne        = 401
+    real(dp) :: negf_emin      = -5.0_dp
+    real(dp) :: negf_emax      = 5.0_dp
+    real(dp) :: negf_eta       = 0.025_dp
+    real(dp) :: temp_k         = 300.0_dp
+    integer  :: negf_nv        = 101
+    real(dp) :: negf_vmin      = -2.0_dp
+    real(dp) :: negf_vmax      = 2.0_dp
+  end type sim_config_t
+
+contains
+
+  subroutine read_config(filename, cfg)
+    character(len=*), intent(in) :: filename
+    type(sim_config_t), intent(out) :: cfg
+
+    character(len=32)  :: task_mode
+    character(len=128) :: out_prefix
+    real(dp) :: a_lat, t_hop, gap_delta
+    integer  :: kg_nkx, kg_nky, kg_ne
+    real(dp) :: kg_emin, kg_emax, kg_eta
+    integer  :: negf_nx_lead, negf_nx_dev, negf_ny_cell, negf_nky, negf_ne, negf_nv
+    real(dp) :: negf_emin, negf_emax, negf_eta, temp_k, negf_vmin, negf_vmax
+    integer  :: u, ios
+
+    namelist /sim_params/ task_mode, out_prefix, a_lat, t_hop, gap_delta, &
+         kg_nkx, kg_nky, kg_ne, kg_emin, kg_emax, kg_eta, &
+         negf_nx_lead, negf_nx_dev, negf_ny_cell, negf_nky, negf_ne, &
+         negf_emin, negf_emax, negf_eta, temp_k, negf_nv, negf_vmin, negf_vmax
+
+    ! Defaults
+    task_mode    = cfg%task_mode
+    out_prefix   = cfg%out_prefix
+    a_lat        = cfg%a_lat
+    t_hop        = cfg%t_hop
+    gap_delta    = cfg%gap_delta
+    kg_nkx       = cfg%kg_nkx
+    kg_nky       = cfg%kg_nky
+    kg_ne        = cfg%kg_ne
+    kg_emin      = cfg%kg_emin
+    kg_emax      = cfg%kg_emax
+    kg_eta       = cfg%kg_eta
+    negf_nx_lead = cfg%negf_nx_lead
+    negf_nx_dev  = cfg%negf_nx_dev
+    negf_ny_cell = cfg%negf_ny_cell
+    negf_nky     = cfg%negf_nky
+    negf_ne      = cfg%negf_ne
+    negf_emin    = cfg%negf_emin
+    negf_emax    = cfg%negf_emax
+    negf_eta     = cfg%negf_eta
+    temp_k       = cfg%temp_k
+    negf_nv      = cfg%negf_nv
+    negf_vmin    = cfg%negf_vmin
+    negf_vmax    = cfg%negf_vmax
+
+    open(newunit=u, file=trim(filename), status='old', action='read', iostat=ios)
+    if (ios /= 0) then
+      print '(A,A)', 'Error: cannot open config file ', trim(filename)
+      stop 1
+    end if
+    read(u, nml=sim_params, iostat=ios)
+    if (ios /= 0) then
+      print '(A,A)', 'Error: failed reading &sim_params from ', trim(filename)
+      close(u)
+      stop 1
+    end if
+    close(u)
+
+    cfg%task_mode    = task_mode
+    cfg%out_prefix   = out_prefix
+    cfg%a_lat        = a_lat
+    cfg%t_hop        = t_hop
+    cfg%gap_delta    = gap_delta
+    cfg%kg_nkx       = kg_nkx
+    cfg%kg_nky       = kg_nky
+    cfg%kg_ne        = kg_ne
+    cfg%kg_emin      = kg_emin
+    cfg%kg_emax      = kg_emax
+    cfg%kg_eta       = kg_eta
+    cfg%negf_nx_lead = negf_nx_lead
+    cfg%negf_nx_dev  = negf_nx_dev
+    cfg%negf_ny_cell = negf_ny_cell
+    cfg%negf_nky     = negf_nky
+    cfg%negf_ne      = negf_ne
+    cfg%negf_emin    = negf_emin
+    cfg%negf_emax    = negf_emax
+    cfg%negf_eta     = negf_eta
+    cfg%temp_k       = temp_k
+    cfg%negf_nv      = negf_nv
+    cfg%negf_vmin    = negf_vmin
+    cfg%negf_vmax    = negf_vmax
+  end subroutine read_config
+
+end module tb_params

@@ -6,7 +6,7 @@
 set -e
 cd "$(dirname "$0")"
 
-FFLAGS="${FFLAGS:--O2 -fopenmp -Wall -Wextra}"
+FFLAGS="${FFLAGS:--O2 -cpp -fopenmp -Wall -Wextra}"
 LIBS=""
 
 if [ "${USE_LAPACK:-0}" = "1" ]; then
@@ -22,4 +22,9 @@ if [ "${USE_LAPACK:-0}" = "1" ]; then
   FFLAGS="$FFLAGS -DUSE_LAPACK"
 fi
 
-echo "Build configuration ready: FFLAGS='$FFLAGS' LIBS='$LIBS'"
+SRC="tb_params.f90 tb_linalg.f90 tb_model.f90 tb_kubo.f90 tb_negf.f90 main.f90"
+for f in $SRC; do [ -f "$f" ] || { echo "Missing $f"; exit 1; }; done
+
+gfortran $FFLAGS $SRC $LIBS -o tb_transport
+rm -f *.mod
+echo "Built $(pwd)/tb_transport"
