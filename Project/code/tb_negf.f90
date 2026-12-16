@@ -140,8 +140,9 @@ contains
   subroutine run_negf_transport(cfg)
     type(sim_config_t), intent(in) :: cfg
     real(dp), allocatable :: egrid(:), trans(:)
-    integer :: ie, iunit
-    character(len=256) :: fname
+    real(dp) :: aspect_ratio, g_si, g_g0, sig_si, sig_e2h
+    integer :: ie, iunit, nx
+    character(len=256) :: fname, fname_cond
 
     allocate(egrid(cfg%negf_ne), trans(cfg%negf_ne))
     call compute_negf_transmission(cfg, egrid, trans)
@@ -154,8 +155,27 @@ contains
     end do
     close(iunit)
 
+    ! Conductance G(E) = (2e^2/h) * T(E) per unit cell width W = a_lat
+    ! Effective 2D conductivity sigma_NEGF(E) = G(E) * (L_dev / W) = G(E) * (nx * sqrt(3))
+    nx = max(1, cfg%negf_nx_dev)
+    aspect_ratio = real(nx, dp) * sqrt(3.0_dp)
+
+    fname_cond = trim(cfg%out_prefix) // '_negf_cond.dat'
+    open(newunit=iunit, file=trim(fname_cond), status='replace', action='write')
+    write(iunit, '(A)') '# E(eV)  T(E)  G(S)  G(G0)  sigma_eff(S)  sigma_eff(e^2/h)'
+    do ie = 1, cfg%negf_ne
+      g_g0    = trans(ie)
+      g_si    = g_g0 * G0_SI
+      sig_si  = g_si * aspect_ratio
+      sig_e2h = 2.0_dp * g_g0 * aspect_ratio
+      write(iunit, '(F12.6, 5ES16.6)') egrid(ie), trans(ie), g_si, g_g0, sig_si, sig_e2h
+    end do
+    close(iunit)
+
     print '(A,A)', 'NEGF transmission written: ', trim(fname)
+    print '(A,A)', 'NEGF conductance written : ', trim(fname_cond)
     print '(A,F12.6,A,F12.6)', '  T(E=0) = ', trans((cfg%negf_ne + 1) / 2), '  max T = ', maxval(trans)
+    print '(A,ES12.4,A)', '  sigma_eff(max) = ', maxval(trans) * G0_SI * aspect_ratio, ' S'
     deallocate(egrid, trans)
   end subroutine run_negf_transport
 
