@@ -1,87 +1,77 @@
-"""Generate publication-quality figures for MES306TC Assessment Project."""
+"""Render the four report figures from the selected M2 Fortran tables."""
 from pathlib import Path
-import numpy as np
+
 import matplotlib.pyplot as plt
+import numpy as np
+
 from plot_style import apply_style
 
 apply_style()
+ROOT = Path(__file__).resolve().parents[1]
+DATA = ROOT / 'data' / 'm2'
+FIGS = ROOT / 'figures'
+FIGS.mkdir(exist_ok=True)
+CASES = ('pristine', 'gap1.0')
+MATERIALS = ('Pristine', 'Gapped (1 eV)')
+BLUE, RED, GREEN = '#125999', '#B64514', '#007868'
+ENERGY = r'Energy relative to neutrality (eV)'
 
-ROOT = Path(__file__).resolve().parent.parent
-DATA = ROOT / "data"
-FIGS = ROOT / "figures"
-FIGS.mkdir(parents=True, exist_ok=True)
 
-kg_p = np.loadtxt(DATA / "pristine_kubo.dat")
-kg_g = np.loadtxt(DATA / "gap1.0_kubo.dat")
-tr_p = np.loadtxt(DATA / "pristine_negf_trans.dat")
-tr_g = np.loadtxt(DATA / "gap1.0_negf_trans.dat")
-co_p = np.loadtxt(DATA / "pristine_negf_cond.dat")
-co_g = np.loadtxt(DATA / "gap1.0_negf_cond.dat")
-iv_p = np.loadtxt(DATA / "pristine_negf_iv.dat")
-iv_g = np.loadtxt(DATA / "gap1.0_negf_iv.dat")
+def panels(titles, ylabel, xlabel=ENERGY):
+    fig, axes = plt.subplots(1, 2, figsize=(7.2, 3.15))
+    fig.subplots_adjust(left=.105, right=.975, bottom=.18, top=.78, wspace=.31)
+    for letter, ax, title in zip('ab', axes, titles):
+        ax.set_title(f'({letter})  {title}', loc='left', weight='bold', pad=7)
+        ax.set_xlabel(xlabel)
+        ax.margins(x=0)
+    axes[0].set_ylabel(ylabel)
+    return fig, axes
 
-# 1. Kubo-Greenwood Conductivity
-fig, ax = plt.subplots(figsize=(6.2, 4.0))
-ax.plot(kg_p[:, 0], kg_p[:, 3], color="#1f77b4", label=r"Pristine ($\Delta = 0.0$ eV)")
-ax.plot(kg_g[:, 0], kg_g[:, 3], color="#d62728", linestyle="--", label=r"Gapped ($\Delta = 1.0$ eV)")
-ax.axvspan(-0.5, 0.5, color="#d62728", alpha=0.08, label=r"Band gap $[-0.5, +0.5]$ eV")
-ax.set_xlabel(r"Energy $E - E_F$ (eV)")
-ax.set_ylabel(r"Conductivity $\sigma_{\mathrm{KG}}$ ($e^2/h$)")
-ax.set_title("Kubo-Greenwood Conductivity: Pristine vs. Gapped Graphene")
-ax.set_xlim(-5.0, 5.0)
-ax.legend(frameon=False, loc="upper center")
-fig.savefig(FIGS / "fig1_kubo_conductivity.png")
-fig.savefig(FIGS / "fig1_kubo_conductivity.pdf")
-plt.close(fig)
 
-# 2. NEGF Transmission Coefficient
-fig, ax = plt.subplots(figsize=(6.2, 4.0))
-ax.plot(tr_p[:, 0], tr_p[:, 1], color="#1f77b4", label=r"Pristine ($\Delta = 0.0$ eV)")
-ax.plot(tr_g[:, 0], tr_g[:, 1], color="#d62728", linestyle="--", label=r"Gapped ($\Delta = 1.0$ eV)")
-ax.axvspan(-0.5, 0.5, color="#d62728", alpha=0.08, label=r"Band gap $[-0.5, +0.5]$ eV")
-ax.set_xlabel(r"Energy $E - E_F$ (eV)")
-ax.set_ylabel(r"Transmission Coefficient $T(E)$")
-ax.set_title("NEGF Transmission Spectrum: Pristine vs. Gapped Graphene")
-ax.set_xlim(-5.0, 5.0)
-ax.legend(frameon=False, loc="upper center")
-fig.savefig(FIGS / "fig2_negf_transmission.png")
-fig.savefig(FIGS / "fig2_negf_transmission.pdf")
-plt.close(fig)
+def export(fig, name):
+    lines, labels = fig.axes[0].get_legend_handles_labels()
+    fig.legend(lines, labels, loc='upper center', ncol=len(lines), frameon=False,
+               handlelength=2.6, columnspacing=1.5, handletextpad=.6)
+    for ext in ('pdf', 'png'):
+        fig.savefig(FIGS / f'{name}.{ext}')
+    plt.close(fig)
 
-# 3. NEGF I-V Curve
-fig, ax = plt.subplots(figsize=(6.2, 4.0))
-ax.plot(iv_p[:, 0], iv_p[:, 2], color="#1f77b4", label=r"Pristine ($\Delta = 0.0$ eV)")
-ax.plot(iv_g[:, 0], iv_g[:, 2], color="#d62728", linestyle="--", label=r"Gapped ($\Delta = 1.0$ eV)")
-ax.axvspan(-1.0, 1.0, color="#d62728", alpha=0.08, label=r"Cutoff window $|V| < E_g/e = 1.0$ V")
-ax.set_xlabel(r"Bias Voltage $V$ (V)")
-ax.set_ylabel(r"Current $I$ ($\mu$A)")
-ax.set_title(r"NEGF $I$--$V$ Characteristics ($T = 300$ K)")
-ax.set_xlim(-2.0, 2.0)
-ax.legend(frameon=False, loc="upper left")
-fig.savefig(FIGS / "fig3_negf_iv.png")
-fig.savefig(FIGS / "fig3_negf_iv.pdf")
-plt.close(fig)
 
-# 4. Comparison: Kubo-Greenwood vs NEGF Effective Conductivity
-fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(9.6, 3.8), sharex=True)
-ax1.plot(kg_p[:, 0], kg_p[:, 3], color="#1f77b4", label=r"$\sigma_{\mathrm{KG}}$ (Pristine)")
-ax1.plot(co_p[:, 0], co_p[:, 5], color="#2ca02c", linestyle="-.", label=r"$\sigma_{\mathrm{NEGF,eff}}$ (Pristine)")
-ax1.set_title("Pristine Graphene")
-ax1.set_xlabel(r"Energy $E - E_F$ (eV)")
-ax1.set_ylabel(r"Conductivity ($e^2/h$)")
-ax1.set_xlim(-3.0, 3.0)
-ax1.legend(frameon=False)
+kg = [np.loadtxt(DATA / f'{case}_KG750_kubo.dat') for case in CASES]
+fig, axes = panels(('Full spectrum', 'Near neutrality'), r'KG sheet conductivity ($e^2/h$)')
+for ax in axes:
+    ax.axvspan(-.5, .5, color='#F6E8DB', zorder=-1)
+    for data, label, color, style in zip(kg, MATERIALS, (BLUE, RED), ('-', '--')):
+        ax.plot(data[:, 0], data[:, 3], style, color=color, label=label)
+axes[0].set(ylim=(0, 75), xticks=[-5, -2.5, 0, 2.5, 5])
+axes[1].set(xlim=(-1, 1), yscale='log', ylim=(.008, 30))
+export(fig, 'fig1_kubo_conductivity')
 
-ax2.plot(kg_g[:, 0], kg_g[:, 3], color="#d62728", label=r"$\sigma_{\mathrm{KG}}$ (Gapped)")
-ax2.plot(co_g[:, 0], co_g[:, 5], color="#ff7f0e", linestyle="-.", label=r"$\sigma_{\mathrm{NEGF,eff}}$ (Gapped)")
-ax2.set_title(r"Gapped Graphene ($\Delta = 1.0$ eV)")
-ax2.set_xlabel(r"Energy $E - E_F$ (eV)")
-ax2.set_xlim(-3.0, 3.0)
-ax2.legend(frameon=False)
+fig, axes = panels(MATERIALS, r'Transmission $T(E,V)$')
+for ax, case in zip(axes, CASES):
+    data = np.loadtxt(DATA / f'{case}_selected_bias_trans.dat')
+    for v, color, style in [(0, BLUE, '-'), (.5, GREEN, '--'), (1.5, RED, '-.')]:
+        rows = data[data[:, 0] == v]
+        ax.plot(rows[:, 1], rows[:, 2], style, color=color, label=f'{v:g} V')
+    ax.set(yscale='log', ylim=(7e-6, 1), yticks=[1e-5, 1e-4, 1e-3, 1e-2, .1, 1])
+export(fig, 'fig2_negf_transmission')
 
-fig.suptitle("Kubo-Greenwood vs. NEGF Effective Conductivity Comparison", y=1.02)
-fig.savefig(FIGS / "fig4_kg_vs_negf.png")
-fig.savefig(FIGS / "fig4_kg_vs_negf.pdf")
-plt.close(fig)
+fig, axes = panels(('Signed current', 'Positive bias, log scale'), 'Current (µA)', 'Bias (V)')
+for case, material, color in zip(CASES, ('Pristine', 'Gapped'), (BLUE, RED)):
+    iv = np.loadtxt(DATA / f'{case}_selected_bias_iv.dat')
+    for ax, rows in zip(axes, (iv, iv[iv[:, 0] > 0])):
+        for col, model, style in [(1, 'ramp', '-o'), (2, 'fixed', '--s')]:
+            ax.plot(rows[:, 0], rows[:, col], style, color=color, ms=3.6,
+                    mfc=color if col == 1 else 'white', label=f'{material}, {model}')
+axes[0].set(xlim=(-2.08, 2.08), ylim=(-19, 19), xticks=range(-2, 3))
+axes[1].set(xlim=(.2, 2.05), yscale='log', ylim=(1e-4, 30), xticks=[.25, .5, 1, 1.5, 2])
+export(fig, 'fig3_negf_iv')
 
-print("Generated 4 figures (PNG + PDF) in", FIGS)
+fig, axes = panels(MATERIALS, r'Sheet conductivity ($e^2/h$)')
+for ax, case, data in zip(axes, CASES, kg):
+    cond = np.loadtxt(DATA / f'{case}_ky800_negf_cond.dat')
+    ax.plot(data[:, 0], data[:, 3], color=BLUE, label='KG, periodic sheet')
+    ax.plot(cond[:, 0], cond[:, 5], '--', color=RED, label=r'NEGF, effective $GL/W$')
+    ax.set(yscale='log', ylim=(1e-4, 130), xticks=[-5, -2.5, 0, 2.5, 5],
+           yticks=[1e-4, .001, .01, .1, 1, 10, 100])
+export(fig, 'fig4_kg_vs_negf')

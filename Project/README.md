@@ -23,7 +23,7 @@ Project/
 
 ## 进度追踪
 
-The eight original datasets and four figures are the fixed-spectrum control. The solver integrates at exactly 0.50 V separately because the original 101-point table skips that voltage. [M2 results and assumptions](docs/03_transport_validation.md) distinguish the original grid, a refined control and a linear voltage drop. The report is still a draft.
+The [five-page report](report/report.pdf) and [four figures](figures/) use the [selected M2 tables](data/m2/): a 750 × 750 KG mesh, 800 transverse points and matched fixed-spectrum and linear-ramp currents. Both profiles include exactly 0.50 V. The eight original tables in `data/` remain the coarse control. See [M2 results and assumptions](docs/03_transport_validation.md) for the grid differences and [the checklist](docs/02_assessment_checklist.md) for outstanding submission checks.
 
 | Phase | Scope |
 |---|---|
@@ -44,6 +44,8 @@ uv pip install numpy matplotlib
 MPLBACKEND=Agg .venv/bin/python Project/tools/make_figures.py
 (cd Project/report && pdflatex -halt-on-error report.tex && pdflatex -halt-on-error report.tex)
 ```
+
+The report embeds [Gnuplot 5.4 Qt window screenshots](figures/gnuplot/). To recreate a window, run `gnuplot -c tools/transport.gp 1` from `Project/` with the Qt terminal (`gnuplot-qt` on Debian). Choose 1 for KG, 2 for transmission, 3 for current or 4 for the method comparison. After changing the M2 tables, capture each full window under the matching PNG filename before rebuilding the report. `make_figures.py` regenerates the separate Matplotlib comparison figures only.
 
 On the university cluster, use a clean copy of `Project` from the same commit. From `Project/code`, build with GNU Fortran, OpenMP and the Netlib LAPACK module specified in `build.sh`. This single-thread check does not run the production sweeps or replace the reference data.
 

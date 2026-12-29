@@ -1,144 +1,131 @@
 \documentclass[11pt,a4paper]{article}
-\usepackage[margin=2.2cm]{geometry}
-\usepackage{amsmath,amssymb}
-\usepackage{graphicx}
-\usepackage{booktabs}
-\usepackage[colorlinks=true,linkcolor=blue,citecolor=blue,urlcolor=blue]{hyperref}
-
-\title{\textbf{MES306TC Project: Conductivity, Transmission Coefficient and $I$--$V$ Characteristics of Graphene with Tuned Electronic Structure}}
-\author{Ziyu Zhao (Student ID: 2362409)}
-\date{\today}
-
+\usepackage[hmargin=22mm,top=20mm,bottom=17mm,headheight=15pt]{geometry}
+\usepackage{amsmath,amssymb,graphicx,booktabs,microtype,fancyhdr,xcolor}
+\usepackage[font=small,labelfont=bf,hypcap=false]{caption}
+\definecolor{ink}{HTML}{125999}
+\usepackage[colorlinks,citecolor=ink,urlcolor=ink,linkcolor=ink,pdftitle={Transport in pristine and gapped graphene}]{hyperref}
+\pagestyle{fancy}\fancyhf{}
+\lhead{\small\sffamily MES306TC \quad Atomic-level semiconductor materials simulation}
+\rhead{\small\sffamily Graphene transport \quad \thepage}
+\setlength{\parindent}{0pt}\setlength{\parskip}{4pt}
+\newcommand{\plotpair}[2]{\par\smallskip\begin{minipage}{\linewidth}\centering
+  \includegraphics[width=\linewidth]{../figures/gnuplot/#1.png}\captionof{figure}{#2}\end{minipage}\par\smallskip}
+\newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
+\newcommand{\ua}{\,\mu\mathrm{A}}
 \begin{document}
-\maketitle
+{\LARGE\bfseries Transport in pristine and gapped graphene\par}
+Ziyu Zhao (Student ID: 2362409)
 
-\begin{abstract}
-We compare pristine and gapped monolayer graphene using Fortran implementations of Kubo--Greenwood (KG) conductivity and non-equilibrium Green's function (NEGF) transport. A staggered sublattice potential $\varepsilon_{A,B}=\pm\Delta/2$ opens a $1.0\ \text{eV}$ gap in a nearest-neighbor tight-binding model. The KG conductivity at neutrality falls from $1.2736$ to $0.0128\ e^2/h$. At $300\ \text{K}$ and exactly $0.50\ \text{V}$, the original fixed-spectrum calculation gives $1.14986\ \mu\text{A}$ for pristine graphene and $0.00063472\ \mu\text{A}$ for gapped graphene. We test how these estimates depend on transverse sampling and on the assumed voltage drop.
-\end{abstract}
+\textbf{Abstract.} How much does a 1.0 eV sublattice gap suppress current? At 300 K and $+0.50$ V, a linear voltage drop gives $1.14\ua$ for pristine graphene and $0.00206\ua$ for gapped graphene per transverse repeat. Holding the spectrum fixed instead gives $1.17$ and $0.000635\ua$. Both calculations predict strong suppression, but the factor changes from 553 to 1848. A periodic calculation independently finds a 99-fold reduction in sheet conductivity at neutrality.
 
-\section{Introduction}
-Monolayer graphene exhibits linear Dirac cones at the $K$ and $K'$ valleys of the hexagonal Brillouin zone, resulting in ultra-high carrier mobility and a finite minimum conductivity. However, the absence of an intrinsic band gap prevents electrostatic pinch-off in graphene field-effect transistors (GFETs), motivating extensive efforts to engineer a tunable energy gap. While static electronic structure metrics such as band dispersion and density of states (DOS) identify the opening of a gap, device-level evaluation requires quantum transport quantities: electrical conductivity $\sigma(E)$, transmission coefficient $T(E)$, and finite-bias current--voltage ($I$--$V$) characteristics.
+\section{How a sublattice gap changes bulk transport}
+Each carbon contributes one $p_z$ orbital. With lattice constant $a=2.46$~\AA, hopping $t=-2.7$ eV and three nearest-neighbour vectors $\boldsymbol\delta_j$, the two-sublattice model reads \cite{neto}
+\[
+ H(\mathbf k)=\begin{pmatrix}\Delta/2&t F\\t F^*&-\Delta/2\end{pmatrix},\quad
+ F=\sum_{j=1}^3 e^{i\mathbf k\cdot\boldsymbol\delta_j},\quad
+ E_\pm=\pm\sqrt{t^2|F|^2+(\Delta/2)^2}.
+\]
+At $K$, $F=0$, so the gap equals $|\Delta|$. The Fortran calculation recovers 0, 0.4 and 1.0 eV for the corresponding inputs. The first and last define the two materials below.
 
-In this project, we implement two complementary transport formalisms from scratch in Fortran 90/2008 (accelerated with OpenMP): (i) the periodic bulk Kubo--Greenwood linear-response conductivity, and (ii) the open-boundary NEGF transmission, conductance, and Landauer--B\"uttiker $I$--$V$ solver.
-
-\section{Theoretical Methods}
-
-\subsection{Tight-Binding Model and Band Gap Opening}
-Each carbon atom contributes one $p_z$ orbital with nearest-neighbor hopping $t = -2.7\ \text{eV}$ and lattice constant $a = 2.46\ \text{\AA}$ ($a_{\mathrm{cc}} = a/\sqrt{3} \approx 1.42\ \text{\AA}$). In the $(A, B)$ sublattice basis, the Bloch Hamiltonian is
-\begin{equation}
-  H(\mathbf{k}) = \begin{pmatrix}
-    \varepsilon_A & t\,f(\mathbf{k}) \\
-    t\,f^*(\mathbf{k}) & \varepsilon_B
-  \end{pmatrix}, \qquad
-  f(\mathbf{k}) = \sum_{j=1}^{3} e^{i\mathbf{k}\cdot\boldsymbol{\delta}_j},
-\end{equation}
-where $\boldsymbol{\delta}_j$ are the three nearest-neighbor vectors from $A$ to $B$. For pristine graphene, $\varepsilon_A = \varepsilon_B = 0$ preserves sublattice symmetry ($E_g = 0$). Introducing a staggered sublattice mass term $\varepsilon_A = +\Delta/2$, $\varepsilon_B = -\Delta/2$ breaks inversion symmetry and opens a direct band gap $E_g = \Delta$ at the Dirac points. In our study, we choose $\Delta = 1.0\ \text{eV}$.
-
-\subsection{Kubo--Greenwood Conductivity}
-Within linear-response theory for a 2D periodic sheet of unit-cell area $A_{\mathrm{uc}} = |\mathbf{a}_1\times\mathbf{a}_2| = \frac{\sqrt{3}}{2}a^2 = 5.2408\ \text{\AA}^2$, the zero-frequency conductivity along direction $\alpha \in \{x, y\}$ is evaluated on a uniform $500\times 500$ Brillouin-zone $k$-grid:
-\begin{equation}
-  \sigma_{\alpha\alpha}(E) = g_s \frac{\pi e^2}{\hbar} \frac{1}{N_k A_{\mathrm{uc}}}
-  \sum_{\mathbf{k}, n, m}
-  \left|\langle n\mathbf{k} | \frac{\partial H(\mathbf{k})}{\partial k_\alpha} | m\mathbf{k} \rangle\right|^2
-  \delta_\eta(E - \varepsilon_{n\mathbf{k}}) \delta_\eta(E - \varepsilon_{m\mathbf{k}}),
-\end{equation}
-where $g_s = 2$ accounts for spin degeneracy, $\partial H/\partial k_\alpha$ is computed analytically (verified against central finite differences to $1.38\times 10^{-10}$), and $\delta_\eta(x) = \frac{1}{\pi}\frac{\eta}{x^2 + \eta^2}$ is a Lorentzian broadening with $\eta = 0.05\ \text{eV}$. Notice that the prefactor $\pi e^2/\hbar = 2\pi^2 (e^2/h)$ directly yields 2D sheet conductivity in units of $e^2/h$ (or Siemens).
-
-\subsection{Non-Equilibrium Green's Function (NEGF) Formalism}
-For open-boundary quantum transport along the $x$ (armchair) direction with periodic transverse $k_y$ sampling ($N_{k_y} = 100$), we construct a 4-atom orthogonal principal layer of length $L_x = \sqrt{3}a$ and width $W = a$. The central scattering region consists of $N_x = 4$ principal layers ($L_{\mathrm{dev}} = 4\sqrt{3}a$, $16\times 16$ Hamiltonian $H_C$), coupled to semi-infinite left ($L$) and right ($R$) leads.
-
-The surface Green's functions $g_{L,R}^R(E, k_y)$ of the semi-infinite leads are computed using the quadratically convergent Lopez--Sancho decimation algorithm (stopping criterion $10^{-12}$). The lead self-energies $\Sigma_L = H_{10} g_L^R H_{01}$ and $\Sigma_R = H_{01} g_R^R H_{10}$ yield the broadening matrices $\Gamma_{L,R} = i(\Sigma_{L,R} - \Sigma_{L,R}^\dagger)$ and the central retarded Green's function
-\begin{equation}
-  G^R(E, k_y) = \big[(E + i\eta)I - H_C(k_y) - \Sigma_L(E, k_y) - \Sigma_R(E, k_y)\big]^{-1},
-\end{equation}
-with $\eta = 0.025\ \text{eV}$. Using the Fisher--Lee relation, the transverse-averaged transmission coefficient per unit-cell width is
-\begin{equation}
-  T(E) = \frac{1}{N_{k_y}} \sum_{k_y} \mathrm{Re}\,\mathrm{Tr}\!\left[\Gamma_L G^R_{1N} \Gamma_R (G^R_{1N})^\dagger\right],
-\end{equation}
-where $G^R_{1N}$ is the $4\times 4$ top-right block connecting the first and last principal layers. The zero-bias conductance is $G(E) = \frac{2e^2}{h} T(E)$ (unit $\text{S}$), with effective 2D conductivity $\sigma_{\mathrm{NEGF,eff}}(E) = G(E)\frac{L_{\mathrm{dev}}}{W} = \sqrt{3}N_x G(E)$. Under finite bias $V$ ($\mu_L = +eV/2$, $\mu_R = -eV/2$) at $T = 300\ \text{K}$, the current is integrated via the Landauer--B\"uttiker formula:
-\begin{equation}
-  I(V) = \frac{2e}{h} \int_{E_{\min}}^{E_{\max}} T(E,V)\,\big[f_L(E; \mu_L) - f_R(E; \mu_R)\big]\,dE.
-\end{equation}
-The control uses $T(E,0)$ at every voltage. In the second model the lead bands shift with their chemical potentials. Layer $j=1,\ldots,N_x$ receives an onsite shift $eV[1/2-(j-1/2)/N_x]$. We recompute both lead self-energies and the device Green's function for each bias. This prescribed linear profile does not include self-consistent screening.
-
-\section{Results and Discussion}
-
-\begin{table}[htbp]
-  \centering
-  \caption{Original control grids: $500\times500$ KG mesh and 100 transverse NEGF points. Currents use the fixed spectrum.}
-  \label{tab:summary}
-  \begin{tabular}{lcc}
-    \toprule
-    Metric & Pristine ($\Delta = 0.0\ \text{eV}$) & Gapped ($\Delta = 1.0\ \text{eV}$) \\
-    \midrule
-    Dirac-point gap at $K$ & $0.0000\ \text{eV}$ & $1.0000\ \text{eV}$ \\
-    $\sigma_{\mathrm{KG}}(E=0)$ & $1.2736\ e^2/h$ ($4.93\times 10^{-5}\ \text{S}$) & $0.0128\ e^2/h$ ($4.97\times 10^{-7}\ \text{S}$) \\
-    $\max \sigma_{\mathrm{KG}}(E)$ & $68.59\ e^2/h$ ($2.66\times 10^{-3}\ \text{S}$) & $67.83\ e^2/h$ ($2.63\times 10^{-3}\ \text{S}$) \\
-    $T(E=0)$ & $3.88\times 10^{-3}$ & $1.13\times 10^{-5}$ \\
-    $\max T(E)$ & $0.7600$ & $0.7575$ \\
-    $I(V=0.50\ \text{V})$ at $300\ \text{K}$ & $1.14986\ \mu\text{A}$ & $0.00063472\ \mu\text{A}$ \\
-    $I(V=2.0\ \text{V})$ at $300\ \text{K}$ & $17.2185\ \mu\text{A}$ & $8.5852\ \mu\text{A}$ \\
-    \bottomrule
-  \end{tabular}
-\end{table}
-
-\subsection{Kubo--Greenwood Conductivity: Pristine vs.\ Gapped}
-Figure~\ref{fig:kg} shows $\sigma_{\mathrm{KG}}(E)$ across $[-5, 5]\ \text{eV}$. For pristine graphene, $\sigma_{\mathrm{KG}}$ is strictly isotropic ($\sigma_{xx} = \sigma_{yy}$) and attains a V-shaped minimum of $1.2736\ e^2/h$ at $E=0$, matching the analytical Dirac-fermion limit $\frac{4}{\pi}\frac{e^2}{h} \approx 1.2732\ e^2/h$. Van Hove singularities near $E = \pm |t| = \pm 2.7\ \text{eV}$ produce strong conductivity peaks up to $68.59\ e^2/h$. When $\Delta = 1.0\ \text{eV}$ is applied, states inside $[-0.5, +0.5]\ \text{eV}$ are eliminated and $\sigma_{\mathrm{KG}}(0)$ drops by nearly two orders of magnitude to $0.0128\ e^2/h$ (arising solely from Lorentzian broadening tails), while high-energy band conductivity remains nearly unchanged.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.78\textwidth]{../figures/fig1_kubo_conductivity.pdf}
-  \caption{Kubo--Greenwood conductivity $\sigma_{\mathrm{KG}}(E)$ for pristine and gapped ($\Delta = 1.0\ \text{eV}$) graphene.}
-  \label{fig:kg}
-\end{figure}
-
-\subsection{NEGF Transmission and Current--Voltage Curves}
-Figures~\ref{fig:trans} and~\ref{fig:iv} show the original fixed-spectrum control. The voltage grid has a spacing of $0.04\ \text{V}$, so we integrate separately at $0.50\ \text{V}$. The current falls from $1.14986$ to $0.00063472\ \mu\text{A}$ when the gap opens. At this bias the chemical potentials lie inside the gap, but thermal tails and finite broadening allow residual current. The printed digits identify this calculation, not its physical accuracy.
-
-To isolate the voltage profile, we repeat both models on the same grid: 800 transverse points and 321 energies from $-2$ to $2\ \text{eV}$. The spectra coincide at zero bias. At $+1.50\ \text{V}$ the linear drop reduces the pristine current from $9.73$ to $7.09\ \mu\text{A}$ and the gapped current from $2.74$ to $0.872\ \mu\text{A}$. The gapped device gives $-0.548\ \mu\text{A}$ at $-1.50\ \text{V}$. Exchanging the sublattice potentials reverses this asymmetry. It depends on the orientation of the staggered potential relative to the assumed layer profile.
-
-At fixed $\eta=0.025\ \text{eV}$, increasing $N_{k_y}$ from 100 to 800 raises the pristine $T(0,0)$ from $0.00388$ to $0.007636$. Doubling to 1600 changes it by less than $2\times10^{-6}$. With 9600 points, reducing $\eta$ from $0.025$ to $0.005\ \text{eV}$ lowers it from $0.00764$ to $0.00195$. The residual transmission therefore depends on the broadening even when the transverse grid resolves the peak.
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.78\textwidth]{../figures/fig2_negf_transmission.pdf}
-  \caption{NEGF transmission coefficient $T(E)$ per unit-cell width for pristine and gapped graphene.}
-  \label{fig:trans}
-\end{figure}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.78\textwidth]{../figures/fig3_negf_iv.pdf}
-  \caption{Fixed-spectrum control at $300\ \text{K}$. The gapped current rises near $|V|=1.0\ \text{V}$.}
-  \label{fig:iv}
-\end{figure}
-
-\subsection{Comparison: Kubo--Greenwood vs.\ NEGF}
-Figure~\ref{fig:cmp} compares $\sigma_{\mathrm{KG}}(E)$ and $\sigma_{\mathrm{NEGF,eff}}(E)$. Both methods consistently capture the Dirac minimum, Van Hove peaks, and the $[-0.5, +0.5]\ \text{eV}$ transport gap, yet they differ fundamentally in physics and scaling:
-\begin{enumerate}
-  \item \textbf{Boundary Conditions and Physical Quantities:} Kubo--Greenwood assumes an infinite periodic bulk crystal and directly yields an intensive sheet conductivity $\sigma$ ($\text{S}$). NEGF models an open finite-length device attached to semi-infinite reservoirs and yields an extensive conductance $G = \frac{2e^2}{h}T(E)$ governed by contact/channel modes.
-  \item \textbf{Scattering and Length Scaling:} In Kubo--Greenwood, the broadening $\eta$ acts as an effective scattering rate ($\tau \sim \hbar/2\eta$), giving finite diffusive-like conductivity away from $E=0$ ($\max \sigma_{\mathrm{KG}} = 68.59\ e^2/h$). In coherent ballistic NEGF, $T(E)$ is length-independent for a pristine channel, so $\sigma_{\mathrm{NEGF,eff}} = G L_{\mathrm{dev}}/W$ scales linearly with $L_{\mathrm{dev}}$ ($\max \sigma_{\mathrm{NEGF,eff}} = 10.53\ e^2/h$ for $N_x = 4$).
-  \item \textbf{Non-Equilibrium Capability:} Kubo--Greenwood is strictly restricted to linear response ($V \to 0$), whereas NEGF naturally handles finite bias voltages ($I$--$V$) and inhomogeneous device geometries.
-\end{enumerate}
-
-\begin{figure}[htbp]
-  \centering
-  \includegraphics[width=0.95\textwidth]{../figures/fig4_kg_vs_negf.pdf}
-  \caption{Comparison between Kubo--Greenwood bulk conductivity and NEGF effective conductivity ($N_x = 4$) for pristine and gapped graphene.}
-  \label{fig:cmp}
-\end{figure}
-
-\subsection{Realizing a Band Gap in Real Graphene Materials}
-While our model opens a gap via an idealized staggered sublattice potential $\pm \Delta/2$, practical band-gap engineering in real graphene relies on several physical mechanisms:
-\begin{itemize}
-  \item \textbf{Substrate effects:} Epitaxial alignment of monolayer graphene on hexagonal boron nitride (h-BN) or SiC breaks the $A$/$B$ sublattice equivalence via local van der Waals / moir\'e potentials, opening gaps of $\sim 10$--$50\ \text{meV}$ (up to $\sim 0.26\ \text{eV}$ on SiC).
-  \item \textbf{Bilayer Graphene under Perpendicular Electric Field:} Bernal-stacked (AB) bilayer graphene is gapless at zero field, but a vertical displacement field breaks layer inversion symmetry and induces a continuously tunable band gap up to $\sim 0.25\ \text{eV}$.
-  \item \textbf{Quantum Confinement (Nanoribbons):} Patterning graphene into armchair graphene nanoribbons (AGNRs) quantizes the transverse wavevector $k_\perp$, opening a width-dependent gap $E_g \propto 1/W$.
-  \item \textbf{Chemical Functionalization and Doping:} Controlled hydrogenation (graphane), fluorination, or substitutional B/N co-doping converts $sp^2$ to $sp^3$ hybridization or breaks sublattice symmetry, opening larger gaps at the cost of reduced carrier mobility.
-\end{itemize}
+The Kubo--Greenwood (KG) sum \cite{kubo,greenwood} samples $N_k=750^2$ wavevectors over the full Brillouin zone. For cell area $A=\sqrt{3}a^2/2$ and spin degeneracy two,
+\[
+ \frac{\sigma_{\alpha\alpha}(E)}{e^2/h}=\frac{4\pi^2}{N_k A}
+ \sum_{\mathbf k,n,m}|\langle n\mathbf k|\partial_{k_\alpha}H|m\mathbf k\rangle|^2
+ D_\eta(E-E_{n\mathbf k})D_\eta(E-E_{m\mathbf k}).
+\]
+Here $D_\eta(x)=\eta/[\pi(x^2+\eta^2)]$ with $\eta=0.050$ eV. The Lorentzian tails give finite weight inside the gap. The two in-plane components agree to printed precision.
+\plotpair{fig1_kubo_conductivity}{KG conductivity along $x$. Shading marks the gapped sheet's band edges at $\pm0.50$ eV. The logarithmic panel resolves the suppression hidden by the full-scale peaks.}
+\textbf{Why the peaks move.} The sampled maxima are 68.58 and 67.84 $e^2/h$ at $|E|=3.375$ and 3.425 eV, respectively (0.025 eV spacing). The density of states has saddle-point singularities at $\sqrt{t^2+(\Delta/2)^2}=2.70$ and 2.75 eV. The group velocity vanishes at a saddle point. KG weights states by velocity matrix elements, so the most numerous states need not carry the most current.
 
 \newpage
-\section{Conclusion}
-Opening a $1.0\ \text{eV}$ gap strongly suppresses the KG conductivity at neutrality and the low-bias current in both NEGF models. At higher bias the current depends strongly on how the voltage drops across the device. A fixed spectrum alone cannot establish a universal switching threshold.
+\section{Which states cross the device?}
+The non-equilibrium Green's function (NEGF) calculation opens the sheet along $x$ and keeps it periodic along $y$. Four principal layers of four atoms each form a 16-site channel of length $L=4\sqrt{3}a\simeq1.70$ nm. Each semi-infinite lead has the same sublattice splitting as the channel. The width $W=a$ is one periodic repeat, not a nanoribbon with exposed edges.
 
+\textbf{Open boundaries.} For each of 800 transverse wavevectors, L\'opez Sancho decimation \cite{sancho} gives the retarded surface Green's function $g_p^r$ for lead $p=L,R$. With channel-to-lead coupling $\tau_p$, the self-energy and its spectral width are
+\[
+ \Sigma_p=\tau_p g_p^r\tau_p^\dagger,\qquad \Gamma_p=i(\Sigma_p-\Sigma_p^\dagger),\qquad
+ G^r=[(E+i\eta)\mathbb I-H_C-\Sigma_L-\Sigma_R]^{-1}.
+\]
+The calculation uses $\eta=0.025$ eV. The trace counts transmitted modes at fixed $k_y$; averaging over $k_y$ gives dimensionless transmission per repeat, before spin \cite{fisher,datta}:
+\[
+ T(E,V)=\frac{1}{800}\sum_{k_y}\mathrm{Re}\,\mathrm{Tr}
+ \left[\Gamma_L G^r\Gamma_R(G^r)^\dagger\right].
+\]
+\textbf{Two voltage profiles.} Both set $\mu_{L,R}=\pm eV/2$ relative to equilibrium neutrality, with $e>0$. The fixed control changes occupations only. The ramp shifts lead bands by $\pm eV/2$ and adds $(3,1,-1,-3)eV/8$ to successive layers. Recomputing both self-energies and $G^r$ at every voltage allows the available modes to change. Neither profile solves for charge screening.
+
+\plotpair{fig2_negf_transmission}{Ramp transmission at three voltages. The blue equilibrium spectrum also serves as the fixed control at every bias. Both panels use the same logarithmic scale.}
+\textbf{Reading the minima.} At equilibrium $T(0,0)$ falls from $7.64\times10^{-3}$ to $1.14\times10^{-5}$ when the gap opens. Under bias, each lead's neutrality point moves with its band shift. For example, at $+1.50$ V the gapped leads have nominal forbidden intervals $[0.25,1.25]$ and $[-1.25,-0.25]$ eV. A state near zero can now lie in the valence band of one lead and the conduction band of the other. Transmission still depends on transverse mode matching and passage through the channel.
+
+\newpage
+\section{Why rising transmission can accompany falling current}
+At 300 K the Fermi function $f_p(E)=[1+\exp((E-\mu_p)/k_BT)]^{-1}$ rounds the edges of the transport window. For energies expressed in joules, the spin-degenerate current is \cite{datta}
+\[
+ I(V)=\frac{2e}{h}\int T(E,V)\,[f_L(E)-f_R(E)]\,dE .
+\]
+The code integrates numerical energies in eV, so the conversion to joules supplies another factor of $e$. Both profiles use the same 321-point trapezoidal grid from $-2$ to $2$ eV. Even at $|V|=2$ V the nearest integration boundary is 1 eV from a chemical potential, about $39k_BT$ away.
+
+\plotpair{fig3_negf_iv}{Current per 2.46~\AA{} repeat. Markers show the 17 calculated biases; lines guide the eye. The positive-bias panel excludes zero because both currents vanish there.}
+\begin{center}
+\captionof{table}{Current in $\mu$A per repeat at selected grid voltages. Ratios use unrounded currents.}
+\begin{tabular}{@{}lrrrr@{}}\toprule
+ &\multicolumn{2}{c}{Pristine}&\multicolumn{2}{c}{Gapped}\\
+\cmidrule(lr){2-3}\cmidrule(l){4-5}
+Bias (V)&Fixed&Ramp&Fixed&Ramp\\\midrule
+$+0.50$ & 1.17 & 1.14 & 0.000635 & 0.00206\\
+$+1.50$ & 9.73 & 7.09 & 2.74 & 0.872\\
+$-1.50$ & $-9.73$ & $-7.09$ & $-2.74$ & $-0.548$\\\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Low bias.} At $+0.50$ V the fixed window extends only to $\pm0.25$ eV, inside the equilibrium gap. With the ramp, the inner band edges move towards zero. The gapped current grows by a factor of 3.24 relative to the fixed control but remains 553 times smaller than the pristine ramp current.
+
+\textbf{High bias.} At $+1.50$ V the ramp reduces pristine current by 27.2\% and gapped current by 68.2\%. In the gapped sheet $T(0)$ rises to 0.0244, yet $T(0.75\,\mathrm{eV})$ falls from 0.115 to 0.00306. Splitting the quadrature by grid point, $|E|<0.50$ eV contributes $0.0187\to0.773\ua$, while all other points contribute $2.72\to0.0993\ua$. The lost weight outweighs the gain near zero.
+
+\textbf{Polarity.} Reflection exchanges sublattices in this strip. Reversing both $V$ and $\Delta$ restores the opposite current. The unequal gapped ramp magnitudes at $\pm1.50$ V therefore do not establish intrinsic rectification in bulk graphene.
+
+\newpage
+\section{Why the two conductivities differ}
+The equilibrium conductance spectrum $G(E)=(2e^2/h)T(E,0)$ includes spin once. It is the zero-temperature linear conductance at Fermi energy $E$, distinct from the 300 K current calculation. For comparison with a sheet, define $\sigma_{\rm eff}=GL/W=4\sqrt{3}G$. Both sheet quantities have units of siemens, but only KG describes a periodic bulk response.
+
+\plotpair{fig4_kg_vs_negf}{Bulk KG versus the geometry-scaled two-terminal response at equilibrium. The same vertical range in both panels exposes the different residual conductivities inside the gap.}
+\begin{center}
+\captionof{table}{Equilibrium values at neutrality. The last column divides pristine by gapped values.}
+\begin{tabular}{@{}lrrr@{}}\toprule
+Observable & Pristine & Gapped & Ratio\\\midrule
+$\sigma_{xx}^{\rm KG}$ ($e^2/h$) & 1.27394 & 0.012841 & 99.2\\
+$G$ (S) & $5.92\times10^{-7}$ & $8.80\times10^{-10}$ & 673\\
+$\sigma_{\rm eff}$ ($e^2/h$) & 0.10581 & 0.0001573 & 673\\\bottomrule
+\end{tabular}
+\end{center}
+\textbf{Geometry.} For pristine graphene the KG value is 12.0 times the effective NEGF value. In a perfectly matched ballistic channel, adding length need not reduce the conductance of a propagating mode. Multiplying by $L/W$ would then increase the inferred conductivity with length. Here finite $\eta$ also attenuates propagation. Neither a length-independent bulk limit nor a measured scattering time follows from this four-layer calculation.
+
+\textbf{Grid checks.} Refining KG from $500^2$ to $750^2$ to $1000^2$ gives 1.273589, 1.273940 and 1.273935 $e^2/h$ at pristine neutrality. The $750^2$ value lies 0.055\% above the low-energy benchmark $4/\pi$ \cite{neto}; agreement for this broadening does not establish universality. The gapped peak moves from 3.450 to 3.425 eV and stays there on the finest mesh.
+
+At seven biases from $-1.5$ to $1.5$ V, doubling transverse sampling changes current by less than $10^{-6}\ua$. Halving the energy step changes it by at most $1.42\times10^{-7}\ua$. These checks cover the selected voltages, not every spectral feature.
+
+\textbf{Broadening matters more.} At 9600 transverse points, reducing $\eta$ from 25 to 5 to 1 meV lowers pristine $T(0,0)$ from 0.00764 to 0.00195 to 0.000432. The gapped value drops from $1.14\times10^{-5}$ to $1.83\times10^{-8}$. Grid refinement at fixed $\eta$ cannot remove this sensitivity.
+
+\newpage
+\section{Can a substrate produce the simulated gap?}
+\textbf{A physical source of sublattice contrast.} Hexagonal boron nitride (hBN) has inequivalent boron and nitrogen sites. In a commensurate stacking studied by Giovannetti et al.\ \cite{gio}, one carbon sits above boron and the other above a hexagon centre. Their different environments break the equivalence of A and B. The calculated 53 meV gap illustrates how a substrate can generate a term resembling $\Delta$, without requiring a change in nearest-neighbour hopping in the simplified model.
+
+\textbf{Experimental scale.} A real lattice mismatch or twist changes the local registry across a moir\'e cell. Photocurrent spectroscopy found a gap of about 14 meV near alignment below $1^\circ$ \cite{han}. Planar tunnelling measurements found gaps up to about 17 meV at primary neutrality \cite{kim}. The imposed 1000 meV splitting is therefore roughly 59--71 times these experimental scales. The commensurate calculation and the measurements describe different structures and should not be interchanged.
+
+\textbf{What would change at room temperature?} At 300 K, $k_BT=25.9$ meV exceeds both measured gaps. So do the 50 meV KG and 25 meV NEGF broadenings. Even the fixed $+0.50$ V window would extend well beyond the band edges of either experimental gap. A quantitative hBN prediction would require smaller, converged broadenings and energy steps, spatially varying registry and a screened voltage profile. The calculated suppression factors cannot be transferred directly to such a device.
+
+\textbf{Conclusion.} Breaking sublattice symmetry suppresses the neutral bulk response and low-bias current in both transport models. The size of the reduction depends on the observable and the bias profile. At $+1.50$ V the decisive change is the loss of transmission away from neutrality, which a single measurement of $T(0,V)$ would miss.
+
+\textbf{Calculation record.} The Fortran implementation follows the KG and fixed-spectrum NEGF examples in MES306TC Weeks 6--8. The comparison uses the same geometry and sampling for both voltage profiles. A separate surface-root and tridiagonal-determinant calculation agreed with the decimation transmission to within $10^{-15}$ across 136 sampled cases. This checks the numerical solution for the prescribed potential, not its electrostatic accuracy.
+
+\begingroup\small
+\begin{thebibliography}{9}\setlength{\itemsep}{3pt}\setlength{\parskip}{0pt}
+\bibitem{neto} A. H. Castro Neto et al., Rev. Mod. Phys. \textbf{81}, 109 (2009). \doi{10.1103/RevModPhys.81.109}.
+\bibitem{kubo} R. Kubo, J. Phys. Soc. Jpn. \textbf{12}, 570 (1957). \doi{10.1143/JPSJ.12.570}.
+\bibitem{greenwood} D. A. Greenwood, Proc. Phys. Soc. \textbf{71}, 585 (1958). \doi{10.1088/0370-1328/71/4/306}.
+\bibitem{sancho} M. P. L\'opez Sancho et al., J. Phys. F \textbf{15}, 851 (1985). \doi{10.1088/0305-4608/15/4/009}.
+\bibitem{fisher} D. S. Fisher and P. A. Lee, Phys. Rev. B \textbf{23}, 6851 (1981). \doi{10.1103/PhysRevB.23.6851}.
+\bibitem{datta} S. Datta, \emph{Electronic Transport in Mesoscopic Systems} (1995). \doi{10.1017/CBO9780511805776}.
+\bibitem{gio} G. Giovannetti et al., Phys. Rev. B \textbf{76}, 073103 (2007). \doi{10.1103/PhysRevB.76.073103}.
+\bibitem{han} T. Han et al., Phys. Rev. Lett. \textbf{126}, 146402 (2021). \doi{10.1103/PhysRevLett.126.146402}.
+\bibitem{kim} H. Kim et al., Nano Lett. \textbf{18}, 7732 (2018). \doi{10.1021/acs.nanolett.8b03423}.
+\end{thebibliography}\endgroup
 \end{document}

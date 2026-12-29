@@ -18,6 +18,10 @@ The official brief (`Project for the Assessment.pdf`, kept locally) lists delive
 
 ## 3. Turn the evidence into the individual report (20%)
 
-- [ ] Regenerate all four figures. Compare both materials on labeled axes and trace every quoted value to a data row or explicit calculation. Recheck the current KG maxima at |E| = 3.375 and 3.450 eV. Explain why velocity weighting means conductivity need not peak at the density-of-states singularity.
-- [ ] Explain periodic bulk response versus open-device transport, length scaling, broadening and the chosen bias approximation. Quantify one difference using the results. Cite experimental evidence for a real gap-opening mechanism and compare its achievable gap with the simulated 1.0 eV.
-- [ ] Rebuild and inspect the [report](../report/report.pdf). Verify the platform deadline, naming and upload rules separately. Test the submission from a clean directory with original source, both inputs, build instructions and the individual report. Keep the lecturer's brief and example data outside the submission.
+- [x] Regenerate four figures from the selected M2 tables. Check all 5,234 plotted points and independently integrate 68 currents. The 750 × 750 KG maxima occur at |E| = 3.375 and 3.425 eV. The 3.450 eV gapped peak belongs to the coarser mesh. Page 1 explains velocity weighting.
+- [x] Compare periodic KG and open-device NEGF, length scaling, broadening and voltage profiles. Page 3 separates the +1.50 V gapped current by summing quadrature weights at |E| < 0.50 eV and at all remaining points, including the edges. Page 5 compares the imposed gap with two graphene/hBN experiments.
+- [x] Rebuild and inspect the [five-page report](../report/report.pdf), including the four figures, two tables and nine references.
+
+## 4. Check the submission package
+
+- [ ] Verify the platform deadline, naming and upload rules separately. Test the submission from a clean directory with original source, both inputs, build instructions and the individual report. Keep the lecturer's brief and example data outside the submission.
