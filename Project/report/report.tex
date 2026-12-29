@@ -13,7 +13,7 @@
 \maketitle
 
 \begin{abstract}
-We investigate the electronic transport properties of pristine (gapless) and gapped monolayer graphene using original Fortran 90/2008 implementations of both the Kubo--Greenwood linear-response formalism and the Non-Equilibrium Green's Function (NEGF) method combined with the Landauer--B\"uttiker formula. Using a nearest-neighbor $\pi$-orbital tight-binding Hamiltonian ($a = 2.46\ \text{\AA}$, $t = -2.7\ \text{eV}$), a tunable band gap $E_g = \Delta = 1.0\ \text{eV}$ is introduced via a staggered sublattice potential $\varepsilon_A = +\Delta/2$, $\varepsilon_B = -\Delta/2$. For pristine graphene, Kubo--Greenwood recovers the theoretical Dirac-point minimum conductivity $\sigma_{\mathrm{KG}}(0) = 1.2736\ e^2/h$ (within $0.03\%$ of $4e^2/(\pi h)$), whereas opening a $1.0\ \text{eV}$ gap suppresses $\sigma_{\mathrm{KG}}(0)$ by two orders of magnitude to $0.0128\ e^2/h$. In the NEGF transport setup, the zero-energy transmission drops from $T(0) = 3.88\times 10^{-3}$ (pristine) to $1.1\times 10^{-5}$ (gapped), yielding a clear semiconductor switching threshold at $|V| \approx E_g/e = 1.0\ \text{V}$ in the $300\ \text{K}$ $I$--$V$ curves ($I(0.5\ \text{V}) = 0.0006\ \mu\text{A}$ vs.\ $1.0650\ \mu\text{A}$ in pristine graphene). Finally, we critically compare the Kubo--Greenwood and NEGF methodologies and discuss physical mechanisms to realize a band gap in real graphene devices.
+We compare pristine and gapped monolayer graphene using Fortran implementations of Kubo--Greenwood (KG) conductivity and non-equilibrium Green's function (NEGF) transport. A staggered sublattice potential $\varepsilon_{A,B}=\pm\Delta/2$ opens a $1.0\ \text{eV}$ gap in a nearest-neighbor tight-binding model. The KG conductivity at neutrality falls from $1.2736$ to $0.0128\ e^2/h$. At $300\ \text{K}$ and exactly $0.50\ \text{V}$, the original fixed-spectrum calculation gives $1.14986\ \mu\text{A}$ for pristine graphene and $0.00063472\ \mu\text{A}$ for gapped graphene. We test how these estimates depend on transverse sampling and on the assumed voltage drop.
 \end{abstract}
 
 \section{Introduction}
@@ -57,14 +57,15 @@ with $\eta = 0.025\ \text{eV}$. Using the Fisher--Lee relation, the transverse-a
 \end{equation}
 where $G^R_{1N}$ is the $4\times 4$ top-right block connecting the first and last principal layers. The zero-bias conductance is $G(E) = \frac{2e^2}{h} T(E)$ (unit $\text{S}$), with effective 2D conductivity $\sigma_{\mathrm{NEGF,eff}}(E) = G(E)\frac{L_{\mathrm{dev}}}{W} = \sqrt{3}N_x G(E)$. Under finite bias $V$ ($\mu_L = +eV/2$, $\mu_R = -eV/2$) at $T = 300\ \text{K}$, the current is integrated via the Landauer--B\"uttiker formula:
 \begin{equation}
-  I(V) = \frac{2e}{h} \int_{E_{\min}}^{E_{\max}} T(E)\,\big[f_L(E; \mu_L) - f_R(E; \mu_R)\big]\,dE.
+  I(V) = \frac{2e}{h} \int_{E_{\min}}^{E_{\max}} T(E,V)\,\big[f_L(E; \mu_L) - f_R(E; \mu_R)\big]\,dE.
 \end{equation}
+The control uses $T(E,0)$ at every voltage. In the second model the lead bands shift with their chemical potentials. Layer $j=1,\ldots,N_x$ receives an onsite shift $eV[1/2-(j-1/2)/N_x]$. We recompute both lead self-energies and the device Green's function for each bias. This prescribed linear profile does not include self-consistent screening.
 
 \section{Results and Discussion}
 
 \begin{table}[htbp]
   \centering
-  \caption{Summary of key transport metrics for pristine ($\Delta = 0.0\ \text{eV}$) and gapped ($\Delta = 1.0\ \text{eV}$) graphene.}
+  \caption{Original control grids: $500\times500$ KG mesh and 100 transverse NEGF points. Currents use the fixed spectrum.}
   \label{tab:summary}
   \begin{tabular}{lcc}
     \toprule
@@ -75,7 +76,7 @@ where $G^R_{1N}$ is the $4\times 4$ top-right block connecting the first and las
     $\max \sigma_{\mathrm{KG}}(E)$ & $68.59\ e^2/h$ ($2.66\times 10^{-3}\ \text{S}$) & $67.83\ e^2/h$ ($2.63\times 10^{-3}\ \text{S}$) \\
     $T(E=0)$ & $3.88\times 10^{-3}$ & $1.13\times 10^{-5}$ \\
     $\max T(E)$ & $0.7600$ & $0.7575$ \\
-    $I(V=0.5\ \text{V})$ at $300\ \text{K}$ & $1.0650\ \mu\text{A}$ & $0.0006\ \mu\text{A}$ \\
+    $I(V=0.50\ \text{V})$ at $300\ \text{K}$ & $1.14986\ \mu\text{A}$ & $0.00063472\ \mu\text{A}$ \\
     $I(V=2.0\ \text{V})$ at $300\ \text{K}$ & $17.2185\ \mu\text{A}$ & $8.5852\ \mu\text{A}$ \\
     \bottomrule
   \end{tabular}
@@ -91,8 +92,12 @@ Figure~\ref{fig:kg} shows $\sigma_{\mathrm{KG}}(E)$ across $[-5, 5]\ \text{eV}$.
   \label{fig:kg}
 \end{figure}
 
-\subsection{NEGF Transmission Coefficient and $I$--$V$ Curves}
-Figures~\ref{fig:trans} and~\ref{fig:iv} present the NEGF transmission $T(E)$ and $300\ \text{K}$ $I$--$V$ curves. In pristine graphene, $T(E)$ grows linearly from $3.88\times 10^{-3}$ at $E=0$ with increasing energy as more transverse $k_y$ channels become propagating, reaching $0.7600$. Introducing $\Delta = 1.0\ \text{eV}$ opens a clean transmission gap in $[-0.5, +0.5]\ \text{eV}$ with $T(0) = 1.13\times 10^{-5}$. Consequently, the $I$--$V$ response transitions from gapless semimetallic turn-on ($I(0.5\ \text{V}) = 1.0650\ \mu\text{A}$) to clear semiconducting threshold switching: for $|V| < 1.0\ \text{V}$, the Fermi window lies entirely inside the band gap ($I(0.5\ \text{V}) = 0.0006\ \mu\text{A}$, an on/off suppression $> 10^3$), and current rises sharply once $|eV| > E_g$.
+\subsection{NEGF Transmission and Current--Voltage Curves}
+Figures~\ref{fig:trans} and~\ref{fig:iv} show the original fixed-spectrum control. The voltage grid has a spacing of $0.04\ \text{V}$, so we integrate separately at $0.50\ \text{V}$. The current falls from $1.14986$ to $0.00063472\ \mu\text{A}$ when the gap opens. At this bias the chemical potentials lie inside the gap, but thermal tails and finite broadening allow residual current. The printed digits identify this calculation, not its physical accuracy.
+
+To isolate the voltage profile, we repeat both models on the same grid: 800 transverse points and 321 energies from $-2$ to $2\ \text{eV}$. The spectra coincide at zero bias. At $+1.50\ \text{V}$ the linear drop reduces the pristine current from $9.73$ to $7.09\ \mu\text{A}$ and the gapped current from $2.74$ to $0.872\ \mu\text{A}$. The gapped device gives $-0.548\ \mu\text{A}$ at $-1.50\ \text{V}$. Exchanging the sublattice potentials reverses this asymmetry. It depends on the orientation of the staggered potential relative to the assumed layer profile.
+
+At fixed $\eta=0.025\ \text{eV}$, increasing $N_{k_y}$ from 100 to 800 raises the pristine $T(0,0)$ from $0.00388$ to $0.007636$. Doubling to 1600 changes it by less than $2\times10^{-6}$. With 9600 points, reducing $\eta$ from $0.025$ to $0.005\ \text{eV}$ lowers it from $0.00764$ to $0.00195$. The residual transmission therefore depends on the broadening even when the transverse grid resolves the peak.
 
 \begin{figure}[htbp]
   \centering
@@ -104,7 +109,7 @@ Figures~\ref{fig:trans} and~\ref{fig:iv} present the NEGF transmission $T(E)$ an
 \begin{figure}[htbp]
   \centering
   \includegraphics[width=0.78\textwidth]{../figures/fig3_negf_iv.pdf}
-  \caption{NEGF $I$--$V$ characteristics at $T = 300\ \text{K}$ showing threshold turn-on at $|V| \approx 1.0\ \text{V}$ for gapped graphene.}
+  \caption{Fixed-spectrum control at $300\ \text{K}$. The gapped current rises near $|V|=1.0\ \text{V}$.}
   \label{fig:iv}
 \end{figure}
 
@@ -126,13 +131,14 @@ Figure~\ref{fig:cmp} compares $\sigma_{\mathrm{KG}}(E)$ and $\sigma_{\mathrm{NEG
 \subsection{Realizing a Band Gap in Real Graphene Materials}
 While our model opens a gap via an idealized staggered sublattice potential $\pm \Delta/2$, practical band-gap engineering in real graphene relies on several physical mechanisms:
 \begin{itemize}
-  \item \textbf{Sublattice Symmetry Breaking on Substrates:} Epitaxial alignment of monolayer graphene on hexagonal boron nitride (h-BN) or SiC breaks the $A$/$B$ sublattice equivalence via local van der Waals / moir\'e potentials, opening gaps of $\sim 10$--$50\ \text{meV}$ (up to $\sim 0.26\ \text{eV}$ on SiC).
+  \item \textbf{Substrate effects:} Epitaxial alignment of monolayer graphene on hexagonal boron nitride (h-BN) or SiC breaks the $A$/$B$ sublattice equivalence via local van der Waals / moir\'e potentials, opening gaps of $\sim 10$--$50\ \text{meV}$ (up to $\sim 0.26\ \text{eV}$ on SiC).
   \item \textbf{Bilayer Graphene under Perpendicular Electric Field:} Bernal-stacked (AB) bilayer graphene is gapless at zero field, but a vertical displacement field breaks layer inversion symmetry and induces a continuously tunable band gap up to $\sim 0.25\ \text{eV}$.
   \item \textbf{Quantum Confinement (Nanoribbons):} Patterning graphene into armchair graphene nanoribbons (AGNRs) quantizes the transverse wavevector $k_\perp$, opening a width-dependent gap $E_g \propto 1/W$.
   \item \textbf{Chemical Functionalization and Doping:} Controlled hydrogenation (graphane), fluorination, or substitutional B/N co-doping converts $sp^2$ to $sp^3$ hybridization or breaks sublattice symmetry, opening larger gaps at the cost of reduced carrier mobility.
 \end{itemize}
 
+\newpage
 \section{Conclusion}
-We have developed original, OpenMP-parallel Fortran 90/2008 solvers for both Kubo--Greenwood conductivity and NEGF quantum transport in pristine and gapped graphene. The numerical results quantitatively reproduce the Dirac-point minimum conductivity ($1.2736\ e^2/h$), demonstrate strong band-gap suppression in both $\sigma(E)$ and $T(E)$ for $\Delta = 1.0\ \text{eV}$, and verify semiconductor threshold switching in the $300\ \text{K}$ $I$--$V$ characteristics.
+Opening a $1.0\ \text{eV}$ gap strongly suppresses the KG conductivity at neutrality and the low-bias current in both NEGF models. At higher bias the current depends strongly on how the voltage drops across the device. A fixed spectrum alone cannot establish a universal switching threshold.
 
 \end{document}

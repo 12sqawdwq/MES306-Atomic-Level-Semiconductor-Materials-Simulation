@@ -68,12 +68,7 @@ contains
     ! Builds 4-atom orthogonal graphene cell along x (armchair transport along x,
     ! periodic along y with reduced wavevector ky_red in [0, 1)).
     ! Orbital order in 4-atom cell: 1(A1), 2(B1), 3(A2), 4(B2)
-    ! Lattice lengths: Lx = sqrt(3)*a_lat, Ly = a_lat (wait: for armchair along x:
-    ! let's use standard 4-atom rectangular cell: Lx = a_lat (zigzag along x, 2 chains?):
-    ! Actually, 4-atom rectangular graphene unit cell with transport along x (armchair):
-    !   Lx = sqrt(3)*a_lat, Ly = a_lat.
-    !   1(A1) at (0, 0), 2(B1) at (a_cc, 0) = (a/(2*s3)*2, 0)? Wait:
-    !   Exact 4-atom rectangular cell:
+    ! Rectangular cell (lengths in Angstrom):
     !     a_cc = a_lat / sqrt(3), Lx = 3*a_cc = sqrt(3)*a_lat, Ly = a_lat.
     !     Atom 1 (A): (0, 0)
     !     Atom 2 (B): (a_cc, 0)

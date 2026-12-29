@@ -23,7 +23,7 @@ Project/
 
 ## 进度追踪
 
-M0 and M1 produced the original toolchain, eight datasets, four figures and a draft report. These are baseline results, not a verified submission. The baseline labels the 0.48 V sample as 0.50 V and uses one transmission spectrum for every bias.
+The eight original datasets and four figures are the fixed-spectrum control. The solver integrates at exactly 0.50 V separately because the original 101-point table skips that voltage. [M2 results and assumptions](docs/03_transport_validation.md) distinguish the original grid, a refined control and a linear voltage drop. The report is still a draft.
 
 | Phase | Scope |
 |---|---|
@@ -68,7 +68,9 @@ Submit from `Project/code` with `sbatch run_hpc.sh`. The job requests one 16-thr
 
 The job builds with LAPACK in a new `Project/runs/<job-id>/code` directory, then runs `input_pristine.nml` and `input_gap1.0.nml` sequentially. Their relative output paths now point to the job's own `data` directory. Do not run the original inputs directly from `Project/code` unless you intend to replace the baseline.
 
-After the eight baseline tables pass, the same job runs 12 additional sweeps in `refined/`. For each material it varies one grid at a time: KG from 500 × 500 to 750 × 750 and 1000 × 1000, transverse sampling from 100 to 200 and 400, and NEGF energy sampling from 401 to 801 and 1601. Broadening stays fixed. The numerical checks cover the supplied inputs, including their four-layer geometry and symmetric bias grid.
+After verifying the eight original tables, the job tests the KG mesh, transverse sampling and energy spacing separately. It also checks a 0.4 eV gap, the off-grid current, the zero-bias limit and sensitivity to NEGF broadening. It saves every generated namelist and its output in `refined/`. Use the supplied four-layer geometry for these checks.
+
+For each material, `*_selected_bias_iv.dat` gives voltage and the ramp and fixed currents in µA. `*_selected_bias_trans.dat` gives voltage, energy, T(E,V) and T(E,0). Both models use the same grid. The `dense` and `fine` variants double the transverse sampling and halve the energy step separately. To repeat just one comparison, run `./tb_transport ../refined/pristine_selected.nml` in the run's `code/` directory. This replaces only that run's selected pristine outputs.
 
 Read `summary.md` beside `run.log`. A failed build, comparison or consistency check returns nonzero. `REVIEW` is a separate precision warning: at least one coarser value differs from the finest by more than 1%. This screening threshold is not a grading rule. Inspect the absolute changes near zero before choosing report precision. Plotting and LaTeX remain separate from the cluster job.
 
@@ -78,4 +80,4 @@ Inspect `Project/code/hpc_<job-id>.log` and `Project/runs/<job-id>/comparison.cs
 python3 ../tools/compare_baseline.py ../runs/JOB_ID/data
 ```
 
-Each CSV row covers one column. `different` counts numerical differences, ignoring formatting. Energy and voltage grids and zero reference values must match exactly. For other measurements, `outside_tolerance` counts differences larger than one unit in the last digit printed in `Project/data`. Missing files, invalid tables, non-finite numbers and out-of-tolerance differences fail the job. Compare the actual voltage grid, not the solver's approximate 0.50 V summary. Reproduction checks agreement with the saved results, not convergence or the validity of the bias model.
+Each CSV row covers one column. `different` counts numerical differences, ignoring formatting. Energy and voltage grids and zero reference values must match exactly. For other measurements, `outside_tolerance` counts differences larger than one unit in the last digit printed in `Project/data`. Missing files, invalid tables, non-finite numbers and out-of-tolerance differences fail the job. Reproduction checks agreement with the saved results, not convergence or the validity of the bias model.

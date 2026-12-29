@@ -23,7 +23,7 @@ program main
     call verify_model(cfg)
   case ('kubo')
     call run_kubo_greenwood(cfg)
-  case ('negf')
+  case ('negf', 'bias', 'probe')
     call run_negf_transport(cfg)
   case ('all')
     call verify_model(cfg)
