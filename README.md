@@ -4,6 +4,8 @@ MES306TC 原子级材料模拟课程学习资料与中文图文笔记。
 
 **开始阅读：[第一周学习笔记目录](Week_One/学习笔记/README.md)**
 
+**[Assessment project](Project/README.md)**: use an Amp orb for routine calculations, plotting and report builds. [Cloud setup](.agents/setup) installs GNU Fortran with OpenMP, BLAS/LAPACK, pdfLaTeX and a `.venv` for NumPy and Matplotlib. Run `.agents/setup` from the repository root to refresh an existing Debian orb.
+
 | 周次 | 讲次 | 主题 | 笔记入口 |
 |---|---|---|---|
 | Week One | Lecture 1–4 | 课程导论、波函数与密度算符、哈密顿量与基组、周期势与 SOC | [Week_One/学习笔记](Week_One/学习笔记/README.md) |

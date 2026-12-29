@@ -3,6 +3,7 @@
 .vscode/
 .DS_Store
 Thumbs.db
+/.amp/portals/
 
 # Duplicate course archives
 *.rar
