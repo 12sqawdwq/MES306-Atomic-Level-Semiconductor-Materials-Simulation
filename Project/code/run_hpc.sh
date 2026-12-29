@@ -1,15 +1,40 @@
 #!/bin/bash
 #SBATCH --job-name=mes306_proj
+#SBATCH --partition=cpu8358
+#SBATCH --qos=26cores
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16
-#SBATCH --time=02:00:00
+#SBATCH --time=00:15:00
 #SBATCH --output=hpc_%j.log
 
-set -e
-export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:-16}
+set -euo pipefail
+if [[ ${1:-} == --local ]]; then
+  cd "$(dirname "$0")"
+  export OMP_NUM_THREADS=${OMP_NUM_THREADS:-$(nproc)}
+  mkdir -p ../runs
+  run=$(mktemp -d "$(dirname "$PWD")/runs/cloud-XXXXXX")
+else
+  cd "${SLURM_SUBMIT_DIR:?Submit from Project/code or use --local in an orb}"
+  export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:?Missing CPU allocation}
+  mkdir -p ../runs
+  run="$(dirname "$PWD")/runs/${SLURM_JOB_ID:?Missing Slurm job ID}"
+  mkdir "$run"
+fi
 
-echo "Running on $(hostname) with OMP_NUM_THREADS=$OMP_NUM_THREADS"
-# Example:
-# USE_LAPACK=1 bash build.sh
-# ./tb_transport input_pristine.nml
+# Preserve the inputs' relative ../data paths without touching the baseline.
+project=$(dirname "$PWD")
+echo "Run directory: $run"
+trap 'echo "FAIL: see run.log" > "$run/summary.md"' ERR
+exec > >(tee "$run/run.log") 2>&1
+mkdir "$run/code" "$run/data"
+cp build.sh *.f90 input_pristine.nml input_gap1.0.nml "$run/code/"
+cd "$run/code"
+echo "$(gfortran -dumpfullversion), $OMP_NUM_THREADS OpenMP threads, LAPACK"
+USE_LAPACK=1 bash build.sh
+for input in input_pristine.nml input_gap1.0.nml; do
+  echo "Running $input"
+  ./tb_transport "$input"
+done
+python3 "$project/tools/compare_baseline.py" "$run/data" > "$run/comparison.csv"
+PYTHONIOENCODING=utf-8 python3 "$project/tools/check_convergence.py" | tee "$run/summary.md"

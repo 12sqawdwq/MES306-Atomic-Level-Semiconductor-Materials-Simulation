@@ -33,6 +33,8 @@ M0 and M1 produced the original toolchain, eight datasets, four figures and a dr
 
 ## Reproduce the environment
 
+Use an Amp orb for day-to-day work. From the repository root run `bash Project/code/run_hpc.sh --local` to build, calculate and validate both cases without a scheduler. [Orb setup](../.agents/setup) provides the compiler, system LAPACK, Python plotting environment and pdfLaTeX. Each run prints its own `Project/runs/cloud-*` directory. Read `summary.md` there first.
+
 Use GitHub `main` for source and milestone tracking. On Arch, run these commands from the repository root. The last two steps regenerate tracked outputs, so use a working copy to preserve the baseline.
 
 ```bash
@@ -58,4 +60,22 @@ done
 )
 ```
 
-Expect gaps of 0 and 1 eV, respectively. Reserve full runs for compute nodes. `run_hpc.sh` is a template: its example commands are commented out. Running the original inputs writes to `../data`.
+Expect gaps of 0 and 1 eV, respectively. On the cluster, reserve full runs for compute nodes.
+
+## Run the same validation in one Slurm job
+
+Submit from `Project/code` with `sbatch run_hpc.sh`. The job requests one 16-thread task on `cpu8358` for up to 15 minutes. `26cores` is the course account's QoS, not the requested CPU count. Override `--partition` and `--qos` at submission if your allocation differs.
+
+The job builds with LAPACK in a new `Project/runs/<job-id>/code` directory, then runs `input_pristine.nml` and `input_gap1.0.nml` sequentially. Their relative output paths now point to the job's own `data` directory. Do not run the original inputs directly from `Project/code` unless you intend to replace the baseline.
+
+After the eight baseline tables pass, the same job runs 12 additional sweeps in `refined/`. For each material it varies one grid at a time: KG from 500 × 500 to 750 × 750 and 1000 × 1000, transverse sampling from 100 to 200 and 400, and NEGF energy sampling from 401 to 801 and 1601. Broadening stays fixed. The numerical checks cover the supplied inputs, including their four-layer geometry and symmetric bias grid.
+
+Read `summary.md` beside `run.log`. A failed build, comparison or consistency check returns nonzero. `REVIEW` is a separate precision warning: at least one coarser value differs from the finest by more than 1%. This screening threshold is not a grading rule. Inspect the absolute changes near zero before choosing report precision. Plotting and LaTeX remain separate from the cluster job.
+
+Inspect `Project/code/hpc_<job-id>.log` and `Project/runs/<job-id>/comparison.csv`. The comparison requires Python 3.6+ (standard library only). To repeat it from `Project/code`, replace `JOB_ID` below with the numeric job ID:
+
+```bash
+python3 ../tools/compare_baseline.py ../runs/JOB_ID/data
+```
+
+Each CSV row covers one column. `different` counts numerical differences, ignoring formatting. Energy and voltage grids and zero reference values must match exactly. For other measurements, `outside_tolerance` counts differences larger than one unit in the last digit printed in `Project/data`. Missing files, invalid tables, non-finite numbers and out-of-tolerance differences fail the job. Compare the actual voltage grid, not the solver's approximate 0.50 V summary. Reproduction checks agreement with the saved results, not convergence or the validity of the bias model.
