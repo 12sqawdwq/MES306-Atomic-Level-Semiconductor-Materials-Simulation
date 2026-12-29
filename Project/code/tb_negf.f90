@@ -4,6 +4,8 @@ module tb_negf
   use tb_linalg, only: cmat_inv
   use tb_model,  only: graphene_orth_cell_matrices
   implicit none
+  private
+  public :: run_negf_transport, potential_fraction
 
 contains
 
@@ -274,15 +276,18 @@ contains
     ! Spectrum of one channel at bias negf_vmax: <T>, G*L/W and the Fano factor
     ! F = sum_k T(1-T) / sum_k T, which separates tunneling from ballistic modes.
     type(sim_config_t), intent(in) :: cfg
-    real(dp) :: egrid(cfg%negf_ne), trans(cfg%negf_ne), trans_sq(cfg%negf_ne)
+    real(dp) :: egrid(cfg%negf_ne), trans(cfg%negf_ne), trans_sq(cfg%negf_ne), fano
     integer :: ie, iunit
 
     call compute_negf_transmission(cfg, cfg%negf_vmax, egrid, trans, trans_sq)
     open(newunit=iunit, file=trim(cfg%out_prefix)//'_channel.dat', status='replace', action='write')
     write(iunit, '(A)') '# E(eV)  T  GL/W(e^2/h)  Fano'
     do ie = 1, cfg%negf_ne
-      write(iunit, '(F14.8, 3ES20.10)') egrid(ie), trans(ie), &
-        2.0_dp * trans(ie) * sqrt(3.0_dp) * cfg%negf_nx_dev, 1.0_dp - trans_sq(ie) / trans(ie)
+      ! The Fano factor is undefined without transmission; -1 marks that case.
+      fano = -1.0_dp
+      if (trans(ie) > 0.0_dp) fano = 1.0_dp - trans_sq(ie) / trans(ie)
+      write(iunit, '(F14.8, 3ES21.10E3)') egrid(ie), trans(ie), &
+        2.0_dp * trans(ie) * sqrt(3.0_dp) * cfg%negf_nx_dev, fano
     end do
     close(iunit)
   end subroutine run_channel

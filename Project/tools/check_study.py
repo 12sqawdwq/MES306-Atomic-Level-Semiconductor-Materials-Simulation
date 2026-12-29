@@ -1,62 +1,98 @@
-"""Test study tables against closed forms and against the tables behind the report.
+"""Test study tables against closed forms, a second solver and the report's tables.
 
-Usage: python3 check_study.py NEW_DIRECTORY
+Usage: python3 check_study.py DIRECTORY
+Any missing table, changed value or failed test ends with a nonzero exit status.
 """
 from pathlib import Path
 import sys
 
 import numpy as np
 
-NEW = Path(sys.argv[1])
-REFERENCE = Path(__file__).resolve().parents[1] / "data" / "study"
+NEW = Path(sys.argv[1]).resolve()
+DATA = Path(__file__).resolve().parents[1] / "data"
+CASES = ("pristine", "gapped")
+TABLES = ["kg_neutrality", "contacts", "zener", "onset", "iv_matrix", "iv_subgap", "length", "broadening_1500mV"]
+TABLES += [f"{kind}_{case}" for kind in ("trans", "spectra", "iv") for case in CASES]
+TABLES += [f"iv_{case}_25meV" for case in CASES]
+TABLES += [f"kg_{case}_{eta}meV" for case in CASES for eta in ("100", "50", "25", "12.5")]
+G0 = 77.48091729863648  # 2e^2/h in uA/V
 
 
-def load(name):
-    return np.loadtxt(str(NEW / name))
+def fail(message):
+    raise SystemExit(f"FAIL: {message}")
+
+
+def load(name, folder=NEW):
+    path = folder / f"{name}.dat"
+    if not path.exists():
+        fail(f"{path} is missing")
+    table = np.loadtxt(str(path))
+    if not np.all(np.isfinite(table)):
+        fail(f"{path} has non-finite values")
+    return table
 
 
 def check(label, error, limit):
-    print(f"- {label}: {error:.2g} (limit {limit:g})")
-    if not error <= limit:
-        raise SystemExit(f"FAIL: {label}")
+    print(f"- {label}: {np.max(error):.2g} (limit {limit:g})")
+    if not np.max(error) <= limit:
+        fail(label)
 
 
-print("\n## Coherent-limit study\n")
-kg = load("kg_neutrality.dat")
-check("KG at neutrality vs Dirac closed form, relative", np.max(np.abs(kg[:, 2] / kg[:, 3] - 1)), 0.02)
-for case in ("pristine", "gapped"):
-    t = load(f"trans_{case}.dat")
-    check(f"{case} T(E) vs exact mode count, absolute", np.max(np.abs(t[:, 3] - t[:, 4])), 1e-3)
-    iv = load(f"iv_{case}.dat")[1:]
-    check(f"{case} fixed-profile current vs exact modes, relative", np.max(np.abs(iv[:, 2] / iv[:, 3] - 1)), 0.06)
-contacts = load("contacts.dat")
-long_channels = contacts[(contacts[:, 0] == 0) & (contacts[:, 2] == 128)]
-check("pristine GL/W vs 4/pi at 128 cells, relative", np.max(np.abs(long_channels[:, 5] * np.pi / 4 - 1)), 0.03)
-check("pristine Fano factor vs 1/3 at 128 cells", np.max(np.abs(long_channels[:, 6] - 1 / 3)), 0.005)
-zener = load("zener.dat")
-long_pristine = zener[(zener[:, 0] == 0) & (zener[:, 1] == 0) & (zener[:, 2] == 32)]
-check("pristine T(0,V) vs Landau-Zener at 32 cells, relative",
-      np.max(np.abs(long_pristine[:, 5] / long_pristine[:, 7] - 1)), 0.01)
-check("pristine polarity symmetry, relative",
-      np.max(np.abs(zener[zener[:, 0] == 0][:, 5] / zener[zener[:, 0] == 0][:, 6] - 1)), 1e-9)
+def ratio(a, b):
+    return np.abs(a / b - 1)
 
-def compare(reference, produced):
-    for path in sorted(reference.glob("*.dat")):
-        if not (produced / path.name).exists():
-            raise SystemExit(f"FAIL: {path.name} is missing")
-        old, new = np.loadtxt(str(path)), np.loadtxt(str(produced / path.name))
+
+def compare(names, reference, produced, floor):
+    for name in names:
+        old, new = load(name, reference), load(name, produced)
         if old.shape != new.shape:
-            raise SystemExit(f"FAIL: {path.name} has shape {new.shape}, expected {old.shape}")
-        # Values below 1e-13 come from residual broadening and round-off.
-        if not np.allclose(new, old, rtol=1e-5, atol=1e-13):
-            raise SystemExit(f"FAIL: {path.name} differs from {reference.name}")
-    print(f"- All tables match data/{reference.name}.")
+            fail(f"{name} has shape {new.shape}, expected {old.shape}")
+        if not np.allclose(new, old, rtol=1e-5, atol=floor.get(name, 0)):
+            fail(f"{name} differs from data/{reference.name}")
+    print(f"- {len(names)} tables match data/{reference.name}.")
 
 
-if NEW.resolve() != REFERENCE:
-    compare(REFERENCE, NEW)
-# run_hpc.sh leaves the finite-broadening controls next to the study tables.
-refined = NEW.resolve().parent / "refined"
+print("\n## Study behind the report\n")
+new = {name: load(name) for name in TABLES}
+kg = new["kg_neutrality"]
+check("KG at neutrality vs Dirac closed form", ratio(kg[:, 2], kg[:, 3]), 0.02)
+for case, gap in zip(CASES, (0, 1)):
+    t = new[f"trans_{case}"]
+    check(f"{case} matrix T(E) vs exact mode count, absolute", np.abs(t[:, 3] - t[:, 4]), 1e-3)
+    iv = new[f"iv_{case}"]
+    matrix = new["iv_matrix"]
+    for v in (1.5, 2.0):
+        row = iv[np.isclose(iv[:, 0], v)][0]
+        rows = matrix[(matrix[:, 0] == gap) & (matrix[:, 3] == v)]
+        check(f"{case} ramp current at {v} V, matrix vs broadening-free solver", ratio(rows[:, 4], row[3]), 2e-3)
+        # Integrate the stored spectrum separately from both solvers.
+        spectrum = new[f"spectra_{case}"]
+        e, values = spectrum[:, 0], spectrum[:, {1.5: 4, 2.0: 5}[v]]
+        kt = 8.617333262e-5 * 300
+        y = values * (1 / (1 + np.exp((e - v / 2) / kt)) - 1 / (1 + np.exp((e + v / 2) / kt)))
+        check(f"{case} ramp current at {v} V vs its spectrum",
+              ratio(G0 * np.sum((y[1:] + y[:-1]) * np.diff(e)) / 2, row[3]), 5e-3)
+contacts = new["contacts"]
+long = contacts[(contacts[:, 0] == 0) & (contacts[:, 2] == 128)]
+check("pristine GL/W at 128 cells vs 4/pi", ratio(long[:, 5], 4 / np.pi), 0.03)
+check("pristine Fano factor at 128 cells vs 1/3, absolute", np.abs(long[:, 6] - 1 / 3), 0.005)
+small = contacts[(contacts[:, 0] > 0) & (contacts[:, 0] <= 0.4) & (contacts[:, 2] >= 8)]
+check("small-gap GL/W vs finite-contact Dirac formula", ratio(small[:, 5], small[:, 8]), 0.04)
+zener = new["zener"]
+long = zener[(zener[:, 0] == 0) & (zener[:, 1] == 0) & (zener[:, 2] == 32)]
+check("pristine T(0,V) at 32 cells vs Landau-Zener", ratio(long[:, 5], long[:, 7]), 0.01)
+onset = new["onset"]
+near = onset[onset[:, 1] < 1.1e-5]
+check("interband current vs 5/2 law at delta = 10 ueV", ratio(near[:, 3], near[:, 7]), 1e-4)
+
+# Transmission through closed channels is residual broadening and round-off.
+if NEW != DATA / "study":
+    compare(TABLES, DATA / "study", NEW, {"trans_gapped": 1e-13, "trans_pristine": 1e-13, "length": 1e-13,
+                                          "broadening_1500mV": 1e-13, "iv_matrix": 1e-13})
+refined = NEW.parent / "refined"
 if refined.is_dir():
-    compare(REFERENCE.parent / "m2", refined)
+    names = [path.stem for path in sorted((DATA / "m2").glob("*.dat"))]
+    if len(names) != 8:
+        fail("data/m2 should hold eight tables")
+    compare(names, DATA / "m2", refined, dict.fromkeys(names, 1e-13))
 print("\nStudy checks passed.")

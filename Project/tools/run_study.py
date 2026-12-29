@@ -1,7 +1,8 @@
-"""Run the coherent-limit study and write every table used by the report.
+"""Run the calculations behind the report and write every table it uses.
 
 Usage, from Project/code after `bash build.sh`:
-    python3 ../tools/run_study.py [output directory, default ../data/study]
+    python3 ../tools/run_study.py [output directory, default ../runs/study]
+The namelist of every solver run is kept in OUTPUT/inputs.
 
 Fortran does all transport calculations. Python writes namelists, collects
 tables and evaluates the closed-form results that test them.
@@ -23,19 +24,24 @@ KT = 8.617333262e-5 * 300             # eV
 G0 = 77.48091729863648                # 2e^2/h, uA/V
 COHERENT = 1e-6                       # eV
 CASES = {"pristine": 0.0, "gapped": 1.0}
-OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "../data/study").resolve()
+OUT = Path(sys.argv[1] if len(sys.argv) > 1 else "../runs/study").resolve()
 TMP = Path(tempfile.mkdtemp())
 TEMPLATE = Path("input_pristine.nml").read_text()
+runs = 0
 
 
 def fortran(suffix, **settings):
     """Run one namelist and return its output table."""
+    global runs
+    runs += 1
     text = TEMPLATE
     for key, value in dict(settings, out_prefix=str(TMP / "run")).items():
+        value = value.item() if isinstance(value, np.generic) else value
         text, found = re.subn(rf"(?m)^\s*{key}\s*=.*$", f"  {key} = {value!r}", text)
         if not found:
             text = text.replace("\n/", f"\n  {key} = {value!r}\n/")
     (TMP / "run.nml").write_text(text)
+    (OUT / "inputs" / f"{runs:04d}_{settings['task_mode']}.nml").write_text(text)
     subprocess.run(["./tb_transport", str(TMP / "run.nml")], check=True, stdout=subprocess.DEVNULL)
     return np.loadtxt(TMP / f"run_{suffix}.dat")
 
@@ -51,7 +57,9 @@ def trapezoid(y, x):
 
 def kg_dirac(energy, mass, eta):
     """Bubble conductivity (e^2/h) of a massive Dirac cone with constant broadening."""
-    e = np.maximum(np.abs(energy), 1e-9)
+    if np.ndim(energy) == 0 and energy == 0:
+        return 4 / np.pi * eta**2 / (eta**2 + mass**2)
+    e = np.maximum(np.abs(energy), 1e-6)
     angle = np.pi / 2 + np.arctan((e**2 - eta**2 - mass**2) / (2 * e * eta))
     return 2 / np.pi * (1 + (e**2 + eta**2 - mass**2) / (2 * e * eta) * angle)
 
@@ -74,11 +82,16 @@ def pseudodiffusive(u):
     return 4 / np.pi * trapezoid(np.cosh(np.sqrt(x**2 + u**2))**-2.0, x)
 
 
-def window(v):
-    return lambda e: 1 / (1 + np.exp((e - v / 2) / KT)) - 1 / (1 + np.exp((e + v / 2) / KT))
+def finite_contacts(length, mass, doping):
+    """Neutral Dirac channel between leads of the same mass doped by a finite energy."""
+    x = np.sin(np.linspace(0, np.pi / 2, 400001))[:-1]
+    q = x * math.sqrt(doping**2 - mass**2)
+    kappa = np.sqrt(mass**2 + q**2) / HV
+    t = 1 / (1 + doping**2 / (doping**2 - mass**2 - q**2) * np.sinh(kappa * length)**2)
+    return 4 * length / (np.pi * HV) * trapezoid(t, q)
 
 
-OUT.mkdir(parents=True, exist_ok=True)
+(OUT / "inputs").mkdir(parents=True, exist_ok=True)
 
 # 1. Kubo-Greenwood: how sigma depends on broadening.
 rows = []
@@ -110,8 +123,9 @@ for gap in (0.0, 0.1, 0.2, 0.4, 1.0):
             s = fortran("channel", task_mode="channel", gap_delta=gap, negf_nx_dev=cells, negf_vmax=0.0,
                         negf_lead_shift=shift, negf_nky=8000, **neutral)[1]
             u = gap / 2 * cells * CELL / HV
-            rows.append([gap, shift, cells, cells * CELL, u, s[2], s[3], pseudodiffusive(u)])
-save("contacts.dat", "gap(eV) lead_shift(eV) cells L(A) u=mL/hv GL/W(e2/h) Fano Dirac_GL/W", rows)
+            rows.append([gap, shift, cells, cells * CELL, u, s[2], s[3], pseudodiffusive(u),
+                         finite_contacts(cells * CELL, gap / 2, -shift)])
+save("contacts.dat", "gap(eV) lead_shift(eV) cells L(A) u=mL/hv GL/W(e2/h) Fano Dirac_GL/W finite_contact_GL/W", rows)
 
 # 4. Midgap transmission under bias against Landau-Zener, for two potential profiles.
 rows = []
@@ -126,35 +140,44 @@ for gap in (0.0, 0.4, 1.0):
                 rows.append([gap, ramp == "layer", cells, v, field, *t, zener(field, gap / 2)])
 save("zener.dat", "gap(eV) layer_ramp cells V F(eV/A) T(0,+V) T(0,-V) Landau_Zener", rows)
 
-# 5. Coherent current-voltage curves with an atom-resolved linear potential.
-def bias(gap, nky=2000, ne=401, nv=41, vmin=0.0, vmax=2.0, eta=COHERENT, ramp="atom"):
+# 5. Uniform device without broadening: spectra and currents for the atom-resolved ramp.
+def exact(gap, cells=4, nv=1, vmin=0.0, vmax=0.0, ne=2):
+    iv = fortran("exact_iv", task_mode="exact", gap_delta=gap, negf_nx_dev=cells, negf_ramp="atom", negf_nv=nv,
+                 negf_vmin=vmin, negf_vmax=vmax, negf_ne=ne, negf_emin=-2.0, negf_emax=2.0)
+    return np.atleast_2d(iv), np.loadtxt(TMP / "run_exact_trans.dat")
+
+
+IV_HEADER = "V I_interband(uA) I_intraband(uA) I_ramp(uA) I_fixed(uA) onset_law(uA)"
+for case, gap in CASES.items():
+    spectra = [exact(gap, vmax=v, ne=801)[1] for v in (0.0, 0.5, 1.0, 1.5, 2.0)]
+    save(f"spectra_{case}.dat", "E(eV) T(0V) T(0.5V) T(1V) T(1.5V) T(2V)",
+         np.column_stack([spectra[0][:, 0], *(t[:, 1] for t in spectra)]))
+    save(f"iv_{case}.dat", IV_HEADER, exact(gap, nv=161, vmin=-2.0, vmax=2.0)[0])
+rows = []
+for cells in (4, 8, 16, 32, 64):
+    for sign in (1, -1):
+        for delta in np.logspace(-5, -0.5, 28):
+            rows.append([cells, delta, *exact(1.0, cells, vmin=sign * (1 + delta), vmax=sign * (1 + delta))[0][0]])
+save("onset.dat", "cells delta(eV) " + IV_HEADER, rows)
+
+
+# 6. The same device with the matrix solver, which needs broadening.
+def bias(gap, nky=2000, ne=401, nv=5, vmin=0.0, vmax=2.0, eta=COHERENT, ramp="atom"):
     iv = fortran("bias_iv", task_mode="bias", gap_delta=gap, negf_eta=eta, negf_ramp=ramp, negf_nky=nky,
                  negf_ne=ne, negf_emin=-2.0, negf_emax=2.0, negf_nv=nv, negf_vmin=vmin, negf_vmax=vmax)
     return iv, np.loadtxt(TMP / "run_bias_trans.dat").reshape(nv, ne, 4)
 
 
-e = np.linspace(-3, 3, 60001)
-checks = []
+rows = []
+for gap in CASES.values():
+    for nky, ne in ((2000, 401), (4000, 401), (2000, 801)):
+        rows += [[gap, nky, ne, *row] for row in bias(gap, nky=nky, ne=ne)[0]]
+save("iv_matrix.dat", "gap(eV) nky ne V I_ramp(uA) I_fixed(uA)", rows)
 for case, gap in CASES.items():
-    iv, spectra = bias(gap)
-    exact = [G0 * trapezoid(modes(e, gap / 2) * window(v)(e), e) for v in iv[:, 0]]
-    save(f"iv_{case}.dat", "V I_ramp(uA) I_fixed(uA) I_fixed_exact(uA)", np.column_stack([iv, exact]))
-    save(f"spectra_{case}.dat", "E(eV) T(0V) T(0.5V) T(1V) T(1.5V) T(2V)",
-         np.column_stack([spectra[0, :, 1], *(spectra[k, :, 2] for k in (0, 10, 20, 30, 40))]))
-    for label, change in enumerate((dict(nky=4000), dict(ne=801))):
-        fine = bias(gap, nv=5, **change)[0]
-        for a, b in zip(iv[::10][1:], fine[1:]):
-            checks.append([gap, label, a[0], a[1], b[1], a[2], b[2]])
-save("iv_convergence.dat", "gap change(0:2x_ky,1:2x_E) V ramp ramp_refined fixed fixed_refined", checks)
-
-reverse = bias(1.0, nv=9, vmin=-2.0, vmax=0.0)[0][::-1]
-save("iv_gapped_reverse.dat", "V I_ramp(uA) I_fixed(uA)", reverse)
-
-# 6. Below eV = gap the ramp has no window with open modes in both leads.
+    save(f"iv_{case}_25meV.dat", "V I_ramp(uA) I_fixed(uA)", bias(gap, nky=800, ne=321, nv=9, eta=0.025)[0])
 rows = []
 for eta in (1e-4, 1e-5, 1e-6, 1e-7, 1e-9):
-    for v in (0.25, 0.75):
-        rows.append([eta, v, bias(1.0, nv=1, vmin=v, vmax=v, eta=eta)[0][1]])
+    rows.append([eta, 0.75, bias(1.0, nv=1, vmin=0.75, vmax=0.75, eta=eta)[0][1]])
 save("iv_subgap.dat", "eta(eV) V I_ramp(uA)", rows)
 
 # 7. Uniform device: geometric scaling of GL/W versus attenuation by broadening.
@@ -177,10 +200,3 @@ for gap in CASES.values():
         at = {round(row[1], 6): row for row in spectrum[0]}
         rows.append([gap, eta, nky, ne, at[0.0][2], at[0.0][3], at[0.75][2], at[0.75][3], iv[1], iv[2]])
 save("broadening_1500mV.dat", "gap eta nky ne ramp_T(0) fixed_T(0) ramp_T(0.75) fixed_T(0.75) I_ramp(uA) I_fixed(uA)", rows)
-
-# 9. Both polarities near eV = gap, then a finer step across the onset.
-rows = []
-for gap in CASES.values():
-    for nv, low, high in ((11, 0.75, 1.25), (11, -1.25, -0.75), (9, 1.0, 1.1), (9, -1.1, -1.0)):
-        rows += [[gap, *row] for row in bias(gap, nv=nv, vmin=low, vmax=high)[0]]
-save("iv_onset.dat", "gap(eV) V I_ramp(uA) I_fixed(uA)", rows)

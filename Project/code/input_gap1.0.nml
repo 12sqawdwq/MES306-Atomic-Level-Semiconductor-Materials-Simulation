@@ -1,3 +1,5 @@
+! Finite-broadening control (eta = 25 meV, coarse grids, fixed bias profile).
+! It is not the source of the report's results; see examples/.
 &sim_params
   task_mode    = 'all'
   out_prefix   = '../data/gap1.0'

@@ -22,6 +22,9 @@ else
   mkdir "$run"
 fi
 
+# Fail before the long runs rather than after them.
+python3 -c 'import numpy' || { echo "python3 needs NumPy; on an orb, put .venv/bin first in PATH" >&2; exit 1; }
+
 # Preserve the inputs' relative ../data paths without touching the baseline.
 project=$(dirname "$PWD")
 echo "Run directory: $run"
@@ -38,11 +41,7 @@ for input in input_pristine.nml input_gap1.0.nml; do
 done
 python3 "$project/tools/compare_baseline.py" "$run/data" > "$run/comparison.csv"
 PYTHONIOENCODING=utf-8 python3 "$project/tools/check_convergence.py" | tee "$run/summary.md"
-if python3 -c 'import numpy' 2>/dev/null; then
-  # The study inverts only 4x4 matrices, where LAPACK call overhead dominates.
-  USE_LAPACK=0 bash build.sh
-  python3 "$project/tools/run_study.py" "$run/study"
-  python3 "$project/tools/check_study.py" "$run/study" | tee -a "$run/summary.md"
-else
-  echo "SKIPPED coherent-limit study: python3 has no numpy" | tee -a "$run/summary.md"
-fi
+# The study inverts only 4x4 matrices, where LAPACK call overhead dominates.
+USE_LAPACK=0 bash build.sh
+python3 "$project/tools/run_study.py" "$run/study"
+python3 "$project/tools/check_study.py" "$run/study" | tee -a "$run/summary.md"

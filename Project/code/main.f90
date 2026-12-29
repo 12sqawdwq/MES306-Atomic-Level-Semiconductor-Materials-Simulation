@@ -1,8 +1,19 @@
 program main
+  ! Usage: ./tb_transport input.nml
+  ! task_mode selects the calculation and its output files (prefix out_prefix):
+  !   check_model  gap at K, derivatives and Hermiticity; no files
+  !   kubo         KG conductivity spectrum                       _kubo.dat
+  !   negf         T(E), G, GL/W and fixed-spectrum I-V           _negf_*.dat
+  !   bias         T(E,V) and I-V with bands following the bias   _bias_*.dat
+  !   channel      T, GL/W and Fano factor of one channel         _channel.dat
+  !   exact        uniform device without broadening              _exact_*.dat
+  !   probe        T(E) only                                      _negf_trans.dat
+  !   all          check_model + kubo + negf
   use tb_params, only: sim_config_t, read_config
   use tb_model,  only: verify_model
   use tb_kubo,   only: run_kubo_greenwood
   use tb_negf,   only: run_negf_transport
+  use tb_exact,  only: run_exact
   implicit none
 
   character(len=256) :: cfg_file
@@ -25,6 +36,8 @@ program main
     call run_kubo_greenwood(cfg)
   case ('negf', 'bias', 'probe', 'channel')
     call run_negf_transport(cfg)
+  case ('exact')
+    call run_exact(cfg)
   case ('all')
     call verify_model(cfg)
     call run_kubo_greenwood(cfg)

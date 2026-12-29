@@ -1,0 +1,28 @@
+! The same device with the matrix NEGF solver at eta = 1 ueV: T(E,V) and I-V.
+! Compare 1.5 and 2 V with iv_exact.nml. Below 1 V the ramp current is residual broadening.
+&sim_params
+  task_mode    = 'bias'
+  out_prefix   = 'matrix_gapped'
+  a_lat        = 2.46d0
+  t_hop        = -2.7d0
+  gap_delta    = 1.0d0
+  kg_nkx       = 500
+  kg_nky       = 500
+  kg_ne        = 401
+  kg_emin      = -5.0d0
+  kg_emax      = 5.0d0
+  kg_eta       = 0.05d0
+  negf_nx_lead = 1
+  negf_nx_dev  = 4
+  negf_ny_cell = 1
+  negf_nky     = 800
+  negf_ne      = 321
+  negf_emin    = -2.0d0
+  negf_emax    = 2.0d0
+  negf_eta     = 1.0d-6
+  temp_k       = 300.0d0
+  negf_nv      = 5
+  negf_vmin    = 0.0d0
+  negf_vmax    = 2.0d0
+  negf_ramp    = 'atom'
+/

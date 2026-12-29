@@ -4,6 +4,36 @@ The Fortran solver compares pristine and gapped graphene using Kubo–Greenwood 
 
 [Assessment checklist](docs/02_assessment_checklist.md) · [Report PDF](report/report.pdf)
 
+## Get the report's results
+
+Run these from `Project/code` with GNU Fortran. Each case is one input file.
+
+```bash
+bash build.sh
+./tb_transport examples/iv_exact.nml           # I-V of gapped graphene without broadening, about 2 s
+./tb_transport examples/conductivity_kg.nml    # Kubo-Greenwood conductivity
+./tb_transport examples/conductivity_negf.nml  # NEGF transmission and GL/W
+./tb_transport examples/doped_leads.nml        # GL/W near 4/pi and Fano factor near 1/3
+./tb_transport examples/iv_matrix.nml          # the same I-V with the matrix solver, about 25 s
+```
+
+Output files appear in `Project/code` under the `out_prefix` of each input. Set `gap_delta = 0.0d0` for pristine graphene. The header of `main.f90` lists all task modes and their files. `input_pristine.nml` and `input_gap1.0.nml` are finite-broadening **controls**, not the report's results.
+
+To rebuild the figures and the PDF from the saved tables, run from `Project` with Gnuplot and pdfLaTeX:
+
+```bash
+for n in 1 2 3 4 5 6 7; do gnuplot -c tools/study.gp $n; done
+cd report && pdflatex -halt-on-error report.tex && pdflatex -halt-on-error report.tex
+```
+
+To recompute every table and test it against the saved ones, run from the repository root. This needs NumPy and LAPACK and takes about half an hour on four cores:
+
+```bash
+PATH="$PWD/.venv/bin:$PATH" bash Project/code/run_hpc.sh --local
+```
+
+It writes to a new directory in `Project/runs` and fails on any missing table, failed test or changed value. [`run_study.py`](tools/run_study.py) defines the study; [`check_study.py`](tools/check_study.py) defines the tests.
+
 ## 目录结构
 
 ```text
@@ -23,7 +53,7 @@ Project/
 
 ## 进度追踪
 
-The [report](report/report.pdf) uses the [coherent-limit study](data/study/). The [review notes](docs/04_coherent_limit_review.md) list the earlier claims it withdraws. The tables in `data/` and [`data/m2/`](data/m2/) are finite-broadening controls, described in the [M2 notes](docs/03_transport_validation.md). See [the checklist](docs/02_assessment_checklist.md) for outstanding submission checks.
+The [report](report/report.pdf) uses the tables in [`data/study`](data/study/). The [review notes](docs/04_coherent_limit_review.md) list the earlier claims it withdraws. The tables in `data/` and [`data/m2/`](data/m2/) are finite-broadening controls, described in the [M2 notes](docs/03_transport_validation.md). See [the checklist](docs/02_assessment_checklist.md) for outstanding submission checks.
 
 | Phase | Scope |
 |---|---|
@@ -33,19 +63,18 @@ The [report](report/report.pdf) uses the [coherent-limit study](data/study/). Th
 
 ## Reproduce the environment
 
-Use an Amp orb for day-to-day work. From the repository root run `bash Project/code/run_hpc.sh --local` to build, calculate and validate both cases without a scheduler. [Orb setup](../.agents/setup) provides the compiler, system LAPACK, Python plotting environment and pdfLaTeX. Each run prints its own `Project/runs/cloud-*` directory. Read `summary.md` there first.
+Use an Amp orb for day-to-day work. [Orb setup](../.agents/setup) provides the compiler, system LAPACK, Python plotting environment and pdfLaTeX. Each run prints its own `Project/runs/cloud-*` directory. Read `summary.md` there first.
 
-Use GitHub `main` for source and milestone tracking. On Arch, run these commands from the repository root. The last two steps regenerate tracked outputs, so use a working copy to preserve the baseline.
+Use GitHub `main` for source and milestone tracking. On Arch, run these commands from the repository root. They redraw the earlier control figures, so use a working copy.
 
 ```bash
 uv venv .venv
 uv pip install numpy matplotlib
 .venv/bin/python Project/tools/compare_kg_negf.py
 MPLBACKEND=Agg .venv/bin/python Project/tools/make_figures.py
-(cd Project/report && pdflatex -halt-on-error report.tex && pdflatex -halt-on-error report.tex)
 ```
 
-Gnuplot draws the report figures as vector PDFs: run `gnuplot -c tools/study.gp 1` from `Project/` (figures 1 to 5), or add `qt` to open the same figure in a desktop window (`gnuplot-qt` on Debian). `transport.gp` and `make_figures.py` draw the earlier control figures.
+Add `qt` to a `study.gp` command to open that figure in a desktop window (`gnuplot-qt` on Debian). `transport.gp` and `make_figures.py` draw the earlier control figures.
 
 On the university cluster, use a clean copy of `Project` from the same commit. From `Project/code`, build with GNU Fortran, OpenMP and the Netlib LAPACK module specified in `build.sh`. This single-thread check does not run the production sweeps or replace the reference data.
 
@@ -74,7 +103,7 @@ After verifying the eight original tables, the job tests the KG mesh, transverse
 
 For each material, `*_selected_bias_iv.dat` gives voltage and the ramp and fixed currents in µA. `*_selected_bias_trans.dat` gives voltage, energy, T(E,V) and T(E,0). Both models use the same grid. The `dense` and `fine` variants double the transverse sampling and halve the energy step separately. To repeat just one comparison, run `./tb_transport ../refined/pristine_selected.nml` in the run's `code/` directory. This replaces only that run's selected pristine outputs.
 
-The job then runs the coherent-limit study if `python3` has NumPy, and reports a skip otherwise. Its tables go to `study/`; `check_study.py` compares them with closed forms and with `data/study`.
+The job then runs the study behind the report. It stops at the start if `python3` has no NumPy. Its tables go to `study/`; `check_study.py` compares them with closed forms, with a second solver and with `data/study`.
 
 Read `summary.md` beside `run.log`. A failed build, comparison or consistency check returns nonzero. `REVIEW` is a separate precision warning: at least one coarser value differs from the finest by more than 1%. This screening threshold is not a grading rule. Inspect the absolute changes near zero before choosing report precision. Plotting and LaTeX remain separate from the cluster job.
 

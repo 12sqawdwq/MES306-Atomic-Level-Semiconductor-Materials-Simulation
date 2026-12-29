@@ -1,6 +1,6 @@
 # Adversarial review: what the earlier report measured
 
-The solver was correct, but the earlier report read the numerical broadening η as physics. Its headline ratios change by orders of magnitude when η is removed. The [current report](../report/report.pdf) replaces them with results that hold as η → 0 and match closed forms without fitted parameters.
+The solver was correct, but the earlier report read the numerical broadening η as physics. Its headline ratios change by orders of magnitude when η is removed. The [current report](../report/report.pdf) replaces them with results that hold as η → 0 and tests the main ones against closed forms.
 
 ## Claims withdrawn
 
@@ -9,10 +9,10 @@ The solver was correct, but the earlier report read the numerical broadening η 
 | The gap reduces neutral KG conductivity 99-fold | The ratio is 1 + (Δ/2η)² = 101 for the chosen η = 50 meV. It is 1572 at 12.5 meV. | State the law, not one ratio |
 | Maximum KG conductivity is 68.58 e²/h | It scales as 1/η: 34 to 274 e²/h between 100 and 12.5 meV | Report the collapse of ησ/E |
 | NEGF conductance at neutrality falls 673-fold | Both values vanish as η → 0. A uniform sheet has no mode at the Dirac point. | Compare with the exact mode count |
-| KG exceeds effective NEGF conductivity 12-fold | The leads had no carriers at neutrality | With doped contacts both give about 4/π e²/h |
+| KG exceeds effective NEGF conductivity 12-fold | The leads had no carriers at neutrality | With doped leads both give about 4/π e²/h, in two different limits |
 | At +0.50 V the gap reduces current 1848-fold (fixed) or 553-fold (ramp) | Almost all the gapped current came from absorption and in-gap lead states at η = 25 meV | Coherent currents in the report, checked against the mode count |
 | The +1.50 V in-gap peak reflects "available modes" | No mechanism was given | Zener tunnelling, tested against Landau–Zener |
-| Unequal current at ±V follows from reflection symmetry | Its sign depends on the potential assigned within a four-atom cell | Shown with two ramps; no diode claim |
+| Unequal current at ±V follows from reflection symmetry | Its sign depends on how the potential is resolved within a cell. A potential constant over each cell adds a spurious mass whose sign follows the cell boundary; the linear ramp has no such term. | Shown with two ramps; no diode claim |
 
 The `data/` and `data/m2/` tables remain as finite-broadening controls. The current solver reproduces the original tables digit for digit and the `m2` tables to a relative 2 × 10⁻¹⁴.
 
@@ -21,21 +21,23 @@ The `data/` and `data/m2/` tables remain as finite-broadening controls. The curr
 - The device Green function is built recursively. Cost grows linearly with length, and all 11,032 control values are unchanged.
 - `negf_lead_shift` dopes both leads. `negf_ramp` selects a per-cell (`'layer'`, the control) or atom-resolved (`'atom'`) potential. `task_mode = 'channel'` writes T, GL/W and the Fano factor at bias `negf_vmax`.
 - `negf_nx_lead` and `negf_ny_cell` values other than 1 now stop the run before any output is written (#21).
+- `tb_exact.f90` solves the uniform device without broadening (`task_mode = 'exact'`). `examples/` holds commented inputs for the report's cases. Invalid KG settings now stop the run.
 - The self-check covers both velocity derivatives (#26). A deliberate 1% error in the y derivative makes it fail.
 
 ## Reproduce
 
-`run_hpc.sh` runs the controls, then [`run_study.py`](../tools/run_study.py) and [`check_study.py`](../tools/check_study.py). The study tables are in [`data/study`](../data/study/). Draw a figure from `Project/` with `gnuplot -c tools/study.gp 1`, or add `qt` to open it in a Gnuplot window.
+`run_hpc.sh` runs the controls, then [`run_study.py`](../tools/run_study.py) and [`check_study.py`](../tools/check_study.py). The study tables are in [`data/study`](../data/study/). The [README](../README.md#get-the-reports-results) gives the commands.
 
-The full workflow needs Python 3 with NumPy, GNU Fortran and LAPACK. Tables must match the saved ones to a relative 10⁻⁵ (absolute floor 10⁻¹³). Removing a table, changing one current by 0.1%, inserting a NaN or shifting one voltage each makes `check_study.py` exit with an error.
+The full workflow needs Python 3 with NumPy, GNU Fortran and LAPACK. Tables must match the saved ones to a relative 10⁻⁵. An absolute floor of 10⁻¹³ applies only to tables that hold transmission through closed channels. Removing a table, changing one current by 0.1%, inserting a NaN or shifting one voltage each makes `check_study.py` exit with an error.
 
 | Report figure | Tables in `data/study` | Settings (section of `run_study.py`) |
 |---|---|---|
-| 1 | `kg_*` | 750² mesh for η ≥ 50 meV, 3000² below (1) |
-| 2 | `trans_*` | Uniform four-cell device, 8000 transverse points (2) |
-| 3 | `contacts` | Doped contacts, 4 to 128 cells, η = 1 µeV (3) |
-| 4 | `spectra_gapped`, `zener` | Atom-resolved ramp, η = 1 µeV (4, 5) |
-| 5 | `iv_*`; squares from `data/m2/gap1.0_selected_bias_iv` | 2000 transverse points, 401 energies, 300 K (5) |
+| 1 | none | Schematic |
+| 2 | `kg_*_50meV`, `trans_*` | 750² mesh; uniform four-cell device, 8000 transverse points (1, 2) |
+| 3 | `kg_neutrality`, `trans_gapped` | 3000² mesh below η = 50 meV (1, 2) |
+| 4 | `contacts` | Doped leads, 4 to 128 cells, η = 1 µeV (3) |
+| 5, 7 | `spectra_*`, `iv_*` | Atom-resolved ramp without broadening (5); 25 meV symbols from the matrix solver (6) |
+| 6 | `zener`, `onset` | Matrix solver at η = 1 µeV (4); solver without broadening (5) |
 
 ## Follow-up checks
 
@@ -63,7 +65,7 @@ Coherent T is independent of length and equals the exact mode count (0.2767 and 
 
 The central peak and the current reduction persist and grow. At 1 meV, doubling the transverse or energy grid changes every current by less than 0.07%, far below the change with η. Fixed T(0) of the pristine sheet is the exception: 2000 points do not resolve its narrow peak at 1 meV. It carries negligible current.
 
-**Onset near eV = Δ (#25).** [`iv_onset.dat`](../data/study/iv_onset.dat) samples both polarities every 0.05 V from 0.75 to 1.25 V and every 0.0125 V from 1.0 to 1.1 V. Both grids agree wherever they overlap. We define the onset as the bias where the current reaches 10⁻⁴ µA. The gapped ramp crosses it between 1.0000 and 1.0125 V for both polarities. The fixed profile crosses it between 0.60 and 0.65 V because thermal activation, one decade per 119 mV, rounds its threshold. The 17-point control at 25 meV already exceeds 10⁻⁴ µA at 0.25 V in both profiles, so it cannot locate the onset.
+**Onset near eV = Δ (#25).** A solver without broadening now replaces the finite-η sweep, whose 10 meV energy grid made the current at 1.0125 V 30% too large. [`onset.dat`](../data/study/onset.dat) covers both polarities and 4 to 64 cells from 10 µeV to 0.3 eV above threshold. The interband current follows (eV − Δ)^(5/2) with a derived prefactor. The current is continuous; there is no jump.
 
 **Self-checks (#21, #26).** Setting `negf_nx_lead` or `negf_ny_cell` to 2 exits with status 1 and leaves existing output untouched. At gaps of 0, 0.4 and 1 eV the x and y derivative errors are 1.4 × 10⁻¹⁰ and 5.9 × 10⁻¹⁰ eV Å.
 

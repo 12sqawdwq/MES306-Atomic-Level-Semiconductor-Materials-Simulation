@@ -60,6 +60,7 @@ contains
     real(dp) :: negf_lead_shift
     character(len=8) :: negf_ramp
     integer  :: u, ios
+    character(len=200) :: msg
 
     namelist /sim_params/ task_mode, out_prefix, a_lat, t_hop, gap_delta, &
          kg_nkx, kg_nky, kg_ne, kg_emin, kg_emax, kg_eta, &
@@ -99,9 +100,9 @@ contains
       print '(A,A)', 'Error: cannot open config file ', trim(filename)
       stop 1
     end if
-    read(u, nml=sim_params, iostat=ios)
+    read(u, nml=sim_params, iostat=ios, iomsg=msg)
     if (ios /= 0) then
-      print '(A,A)', 'Error: failed reading &sim_params from ', trim(filename)
+      print '(A,A)', 'Error: failed reading &sim_params: ', trim(msg)
       close(u)
       stop 1
     end if
@@ -133,6 +134,10 @@ contains
     cfg%negf_lead_shift = negf_lead_shift
     cfg%negf_ramp    = negf_ramp
 
+    if (cfg%a_lat <= 0) error stop 'a_lat must be positive'
+    if (cfg%kg_nkx < 1 .or. cfg%kg_nky < 1 .or. cfg%kg_ne < 1) error stop 'KG grids need at least one point'
+    if (cfg%kg_eta <= 0 .or. cfg%negf_eta <= 0) error stop 'Broadening must be positive'
+    if (cfg%temp_k <= 0) error stop 'temp_k must be positive'
     ! The lead and device use one fixed four-atom cell; reject settings it cannot honor.
     if (cfg%negf_nx_lead /= 1) error stop 'negf_nx_lead: only 1 is supported'
     if (cfg%negf_ny_cell /= 1) error stop 'negf_ny_cell: only 1 is supported'
