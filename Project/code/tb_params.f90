@@ -37,6 +37,8 @@ module tb_params
     real(dp) :: negf_emax      = 5.0_dp
     real(dp) :: negf_eta       = 0.025_dp
     real(dp) :: temp_k         = 300.0_dp
+    real(dp) :: negf_lead_shift = 0.0_dp  ! eV, rigid shift of both lead bands (contact doping)
+    character(len=8) :: negf_ramp = 'layer' ! bias profile: 'layer' (per cell) or 'atom' (linear)
     integer  :: negf_nv        = 101
     real(dp) :: negf_vmin      = -2.0_dp
     real(dp) :: negf_vmax      = 2.0_dp
@@ -55,12 +57,15 @@ contains
     real(dp) :: kg_emin, kg_emax, kg_eta
     integer  :: negf_nx_lead, negf_nx_dev, negf_ny_cell, negf_nky, negf_ne, negf_nv
     real(dp) :: negf_emin, negf_emax, negf_eta, temp_k, negf_vmin, negf_vmax
+    real(dp) :: negf_lead_shift
+    character(len=8) :: negf_ramp
     integer  :: u, ios
 
     namelist /sim_params/ task_mode, out_prefix, a_lat, t_hop, gap_delta, &
          kg_nkx, kg_nky, kg_ne, kg_emin, kg_emax, kg_eta, &
          negf_nx_lead, negf_nx_dev, negf_ny_cell, negf_nky, negf_ne, &
-         negf_emin, negf_emax, negf_eta, temp_k, negf_nv, negf_vmin, negf_vmax
+         negf_emin, negf_emax, negf_eta, temp_k, negf_nv, negf_vmin, negf_vmax, &
+         negf_lead_shift, negf_ramp
 
     ! Defaults
     task_mode    = cfg%task_mode
@@ -86,6 +91,8 @@ contains
     negf_nv      = cfg%negf_nv
     negf_vmin    = cfg%negf_vmin
     negf_vmax    = cfg%negf_vmax
+    negf_lead_shift = cfg%negf_lead_shift
+    negf_ramp    = cfg%negf_ramp
 
     open(newunit=u, file=trim(filename), status='old', action='read', iostat=ios)
     if (ios /= 0) then
@@ -123,6 +130,13 @@ contains
     cfg%negf_nv      = negf_nv
     cfg%negf_vmin    = negf_vmin
     cfg%negf_vmax    = negf_vmax
+    cfg%negf_lead_shift = negf_lead_shift
+    cfg%negf_ramp    = negf_ramp
+
+    ! The lead and device use one fixed four-atom cell; reject settings it cannot honor.
+    if (cfg%negf_nx_lead /= 1) error stop 'negf_nx_lead: only 1 is supported'
+    if (cfg%negf_ny_cell /= 1) error stop 'negf_ny_cell: only 1 is supported'
+    if (cfg%negf_ramp /= 'layer' .and. cfg%negf_ramp /= 'atom') error stop "negf_ramp: use 'layer' or 'atom'"
   end subroutine read_config
 
 end module tb_params

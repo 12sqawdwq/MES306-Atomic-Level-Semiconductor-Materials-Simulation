@@ -118,9 +118,9 @@ contains
   subroutine verify_model(cfg)
     type(sim_config_t), intent(in) :: cfg
     real(dp) :: a1(2), a2(2), b1(2), b2(2), delta(2, 3), area_uc
-    real(dp) :: k_dirac(2), w(2), dk, herm_err, vel_err
+    real(dp) :: k_dirac(2), w(2), dk, herm_err, vel_err, vel_err_y
     complex(dp) :: H(2, 2), dHx(2, 2), dHy(2, 2), U(2, 2)
-    complex(dp) :: Hp(2, 2), Hm(2, 2), dummy1(2, 2), dummy2(2, 2), dHx_fd(2, 2)
+    complex(dp) :: Hp(2, 2), Hm(2, 2), dummy1(2, 2), dummy2(2, 2), dH_fd(2, 2)
     complex(dp) :: H00(4, 4), H01(4, 4)
 
     call graphene_lattice_vectors(cfg%a_lat, a1, a2, b1, b2, delta, area_uc)
@@ -130,13 +130,17 @@ contains
     call herm2_eigh(H, w, U)
     if (abs((w(2) - w(1)) - abs(cfg%gap_delta)) > 1.0e-10_dp) stop 1
 
-    ! Finite-difference check for dH/dkx at a generic k-point
+    ! Finite-difference check for dH/dkx and dH/dky at a generic k-point
     dk = 1.0e-6_dp
     call graphene_hk_and_vel([0.37_dp, 0.51_dp], cfg, H, dHx, dHy)
     call graphene_hk_and_vel([0.37_dp + dk, 0.51_dp], cfg, Hp, dummy1, dummy2)
     call graphene_hk_and_vel([0.37_dp - dk, 0.51_dp], cfg, Hm, dummy1, dummy2)
-    dHx_fd = (Hp - Hm) / (2.0_dp * dk)
-    vel_err = maxval(abs(dHx - dHx_fd))
+    dH_fd = (Hp - Hm) / (2.0_dp * dk)
+    vel_err = maxval(abs(dHx - dH_fd))
+    call graphene_hk_and_vel([0.37_dp, 0.51_dp + dk], cfg, Hp, dummy1, dummy2)
+    call graphene_hk_and_vel([0.37_dp, 0.51_dp - dk], cfg, Hm, dummy1, dummy2)
+    dH_fd = (Hp - Hm) / (2.0_dp * dk)
+    vel_err_y = maxval(abs(dHy - dH_fd))
 
     ! Check orthogonal 4-atom cell Hermiticity at ky_red = 0.23
     call graphene_orth_cell_matrices(0.23_dp, cfg, H00, H01)
@@ -146,9 +150,10 @@ contains
     print '(A,2F12.6,A)', 'Dirac K eigenvalues     : ', w(1), w(2), ' eV'
     print '(A,F12.6,A)', 'Band gap at K           : ', w(2) - w(1), ' eV'
     print '(A,ES12.4)', 'Velocity dH/dkx FD err  : ', vel_err
+    print '(A,ES12.4)', 'Velocity dH/dky FD err  : ', vel_err_y
     print '(A,ES12.4)', 'Orth cell H00 Herm err  : ', herm_err
 
-    if (vel_err > 1.0e-8_dp .or. herm_err > 1.0e-14_dp) stop 1
+    if (max(vel_err, vel_err_y) > 1.0e-8_dp .or. herm_err > 1.0e-14_dp) stop 1
     print '(A)', 'PASS: graphene tight-binding model verified.'
   end subroutine verify_model
 

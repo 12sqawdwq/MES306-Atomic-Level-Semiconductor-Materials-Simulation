@@ -5,7 +5,7 @@
 #SBATCH --nodes=1
 #SBATCH --ntasks=1
 #SBATCH --cpus-per-task=16
-#SBATCH --time=00:15:00
+#SBATCH --time=01:00:00
 #SBATCH --output=hpc_%j.log
 
 set -euo pipefail
@@ -38,3 +38,11 @@ for input in input_pristine.nml input_gap1.0.nml; do
 done
 python3 "$project/tools/compare_baseline.py" "$run/data" > "$run/comparison.csv"
 PYTHONIOENCODING=utf-8 python3 "$project/tools/check_convergence.py" | tee "$run/summary.md"
+if python3 -c 'import numpy' 2>/dev/null; then
+  # The study inverts only 4x4 matrices, where LAPACK call overhead dominates.
+  USE_LAPACK=0 bash build.sh
+  python3 "$project/tools/run_study.py" "$run/study"
+  python3 "$project/tools/check_study.py" "$run/study" | tee -a "$run/summary.md"
+else
+  echo "SKIPPED coherent-limit study: python3 has no numpy" | tee -a "$run/summary.md"
+fi

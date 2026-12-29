@@ -48,104 +48,114 @@ contains
     call cmat_inv(4, zI - eps_s, g_surf)
   end subroutine surface_gf_lopez_sancho
 
-  subroutine compute_negf_transmission(cfg, bias, egrid, trans)
+  subroutine compute_negf_transmission(cfg, bias, egrid, trans, trans_sq)
+    ! Transverse average of the coherent transmission <T> and, optionally, <T^2>.
+    ! The cell-to-cell coupling H01 has rank one, so each ky carries at most one
+    ! channel and the squared trace is the squared channel transmission.
     type(sim_config_t), intent(in) :: cfg
     real(dp), intent(in) :: bias
     real(dp), intent(out) :: egrid(cfg%negf_ne), trans(cfg%negf_ne)
+    real(dp), intent(out), optional :: trans_sq(cfg%negf_ne)
 
-    integer :: ne, nky, nx, ndim, ie, iky, ix, i0, j0, i
-    real(dp) :: de, e0, ky_red, t_ky, shift
+    integer :: ne, nky, nx, ie, iky, ix, i
+    real(dp) :: de, ky_red, t_ky, t_sum, t2_sum, wt
+    real(dp) :: sq(cfg%negf_ne)
     complex(dp) :: z, iu
     complex(dp) :: H00(4, 4), H01(4, 4), H10(4, 4)
     complex(dp) :: gs_L(4, 4), gs_R(4, 4), sig_L(4, 4), sig_R(4, 4)
     complex(dp) :: gam_L(4, 4), gam_R(4, 4)
-    complex(dp), allocatable :: H_dev(:, :), M(:, :), G_dev(:, :)
-    complex(dp) :: G_1N(4, 4), T_mat(4, 4)
+    complex(dp) :: M(4, 4), g_i(4, 4), G_1N(4, 4), T_mat(4, 4)
 
     iu = cmplx(0.0_dp, 1.0_dp, dp)
     ne  = cfg%negf_ne
     nky = cfg%negf_nky
-    nx  = max(1, cfg%negf_nx_dev)
-    ndim = 4 * nx
-
-    if (ne > 1) then
-      de = (cfg%negf_emax - cfg%negf_emin) / real(ne - 1, dp)
-    else
-      de = 0.0_dp
-    end if
+    nx  = cfg%negf_nx_dev
+    de = (cfg%negf_emax - cfg%negf_emin) / real(max(1, ne - 1), dp)
     do ie = 1, ne
       egrid(ie) = cfg%negf_emin + real(ie - 1, dp) * de
     end do
 
-    trans = 0.0_dp
-
     !$omp parallel do default(shared) &
-    !$omp private(ie, iky, ix, i0, j0, i, e0, ky_red, shift, z, H00, H01, H10, gs_L, gs_R, &
-    !$omp         sig_L, sig_R, gam_L, gam_R, H_dev, M, G_dev, G_1N, T_mat, t_ky) &
-    !$omp schedule(dynamic, 4)
+    !$omp private(ie, iky, ix, i, ky_red, z, H00, H01, H10, gs_L, gs_R, sig_L, sig_R, &
+    !$omp         gam_L, gam_R, M, g_i, G_1N, T_mat, t_ky, t_sum, t2_sum, wt) &
+    !$omp schedule(dynamic, 1)
     do ie = 1, ne
-      allocate(H_dev(ndim, ndim), M(ndim, ndim), G_dev(ndim, ndim))
-      e0 = egrid(ie)
-      z  = cmplx(e0, cfg%negf_eta, dp)
-      t_ky = 0.0_dp
+      z  = cmplx(egrid(ie), cfg%negf_eta, dp)
+      t_sum = 0.0_dp
+      t2_sum = 0.0_dp
 
-      do iky = 1, nky
-        ky_red = real(iky - 1, dp) / real(nky, dp)
+      ! Time reversal gives T(ky) = T(-ky), so sum half the zone with weight 2.
+      do iky = 0, nky / 2
+        wt = 2.0_dp
+        if (iky == 0 .or. 2 * iky == nky) wt = 1.0_dp
+        ky_red = real(iky, dp) / real(nky, dp)
         call graphene_orth_cell_matrices(ky_red, cfg, H00, H01)
         H10 = conjg(transpose(H01))
 
-        ! Left lead extends to -x: surface couples to left via H10
-        call surface_gf_lopez_sancho(z - bias/2, H00, H10, gs_L)
+        ! Lead bands follow the bias; negf_lead_shift < 0 dopes both leads n-type.
+        call surface_gf_lopez_sancho(z - bias/2 - cfg%negf_lead_shift, H00, H10, gs_L)
         sig_L = matmul(H10, matmul(gs_L, H01))
-
-        ! Right lead extends to +x: surface couples to right via H01
-        call surface_gf_lopez_sancho(z + bias/2, H00, H01, gs_R)
+        call surface_gf_lopez_sancho(z + bias/2 - cfg%negf_lead_shift, H00, H01, gs_R)
         sig_R = matmul(H01, matmul(gs_R, H10))
 
         gam_L = iu * (sig_L - conjg(transpose(sig_L)))
         gam_R = iu * (sig_R - conjg(transpose(sig_R)))
 
-        ! Assemble central scattering region H_dev
-        H_dev = cmplx(0.0_dp, 0.0_dp, dp)
+        ! Recursive Green function: add one cell at a time, keeping only G_{1,ix}.
         do ix = 1, nx
-          i0 = 4 * (ix - 1) + 1
-          H_dev(i0:i0+3, i0:i0+3) = H00
-          ! Linear onsite energy (eV) at each layer center, from +V/2 to -V/2 at the contacts.
-          shift = bias * (0.5_dp - (ix - 0.5_dp) / nx)
-          do i = i0, i0+3
-            H_dev(i,i) = H_dev(i,i) + shift
+          M = -H00
+          do i = 1, 4
+            M(i, i) = M(i, i) + z - bias * potential_fraction(cfg, ix, i)
           end do
-          if (ix < nx) then
-            j0 = 4 * ix + 1
-            H_dev(i0:i0+3, j0:j0+3) = H01
-            H_dev(j0:j0+3, i0:i0+3) = H10
+          if (ix == 1) then
+            M = M - sig_L
+          else
+            M = M - matmul(H10, matmul(g_i, H01))
+          end if
+          if (ix == nx) M = M - sig_R
+          call cmat_inv(4, M, g_i)
+          if (ix == 1) then
+            G_1N = g_i
+          else
+            G_1N = matmul(G_1N, matmul(H01, g_i))
           end if
         end do
 
-        M = -H_dev
-        do i = 1, ndim
-          M(i, i) = M(i, i) + z
-        end do
-        M(1:4, 1:4) = M(1:4, 1:4) - sig_L
-        M(ndim-3:ndim, ndim-3:ndim) = M(ndim-3:ndim, ndim-3:ndim) - sig_R
-
-        call cmat_inv(ndim, M, G_dev)
-
-        ! Fisher-Lee: since gam_L is nonzero only on 1:4 and gam_R only on ndim-3:ndim,
-        ! Tr[gam_L G^R gam_R G^A] simplifies to Tr[gam_L G_{1N}^R gam_R (G_{1N}^R)^dagger]
-        G_1N  = G_dev(1:4, ndim-3:ndim)
+        ! Fisher-Lee: Tr[gam_L G_1N gam_R G_1N^dagger]
         T_mat = matmul(gam_L, matmul(G_1N, matmul(gam_R, conjg(transpose(G_1N)))))
+        t_ky = 0.0_dp
         do i = 1, 4
           t_ky = t_ky + real(T_mat(i, i), dp)
         end do
+        t_sum  = t_sum + wt * t_ky
+        t2_sum = t2_sum + wt * t_ky**2
       end do
 
-      trans(ie) = t_ky / real(nky, dp)
-      if (.not. ieee_is_finite(trans(ie)) .or. trans(ie) < 0) error stop 'Invalid transmission'
-      deallocate(H_dev, M, G_dev)
+      trans(ie) = t_sum / real(nky, dp)
+      sq(ie) = t2_sum / real(nky, dp)
+      ! Round-off can leave a tiny negative trace when transport is forbidden.
+      if (.not. ieee_is_finite(trans(ie)) .or. trans(ie) < -1.0e-12_dp) error stop 'Invalid transmission'
     end do
     !$omp end parallel do
+    if (present(trans_sq)) trans_sq = sq
   end subroutine compute_negf_transmission
+
+  pure function potential_fraction(cfg, ix, i) result(u)
+    ! Electron potential energy at site i of cell ix, in units of the bias (+1/2 to -1/2).
+    ! 'layer': one value per four-atom cell. 'atom': linear in the actual atomic position.
+    type(sim_config_t), intent(in) :: cfg
+    integer, intent(in) :: ix, i
+    real(dp) :: u
+    ! Distance from the cell edge in units of the cell length 3*a_cc, with the
+    ! edges midway along the bonds that join neighboring cells.
+    real(dp), parameter :: X_ATOM(4) = [0.25_dp, 1.25_dp, 1.75_dp, 2.75_dp] / 3.0_dp
+
+    if (cfg%negf_ramp == 'atom') then
+      u = 0.5_dp - (ix - 1 + X_ATOM(i)) / cfg%negf_nx_dev
+    else
+      u = 0.5_dp - (ix - 0.5_dp) / cfg%negf_nx_dev
+    end if
+  end function potential_fraction
 
   function landauer_current(cfg, egrid, trans, vbias) result(current_a)
     ! Landauer-Buttiker finite-bias current:
@@ -188,6 +198,10 @@ contains
     if (cfg%negf_ne < 2 .or. cfg%negf_nv < 1 .or. cfg%negf_nky < 1 .or. cfg%negf_nx_dev < 1 &
         .or. cfg%negf_eta <= 0 .or. cfg%temp_k <= 0 .or. cfg%negf_emax <= cfg%negf_emin) &
         error stop 'Invalid NEGF grid, temperature or broadening'
+    if (cfg%task_mode == 'channel') then
+      call run_channel(cfg)
+      return
+    end if
     allocate(egrid(cfg%negf_ne), trans(cfg%negf_ne))
     call compute_negf_transmission(cfg, 0.0_dp, egrid, trans)
     dv = (cfg%negf_vmax - cfg%negf_vmin) / max(1, cfg%negf_nv - 1)
@@ -223,7 +237,7 @@ contains
 
     ! Conductance G(E) = (2e^2/h) * T(E) per unit cell width W = a_lat
     ! Effective 2D conductivity sigma_NEGF(E) = G(E) * (L_dev / W) = G(E) * (nx * sqrt(3))
-    nx = max(1, cfg%negf_nx_dev)
+    nx = cfg%negf_nx_dev
     aspect_ratio = real(nx, dp) * sqrt(3.0_dp)
 
     fname_cond = trim(cfg%out_prefix) // '_negf_cond.dat'
@@ -255,5 +269,22 @@ contains
     print '(A,ES12.4,A)', '  sigma_eff(max) = ', maxval(trans) * G0_SI * aspect_ratio, ' S'
     print '(A,ES18.10)', '  Fixed I(0.50 V) in uA: ', landauer_current(cfg, egrid, trans, 0.5_dp) * 1e6_dp
   end subroutine run_negf_transport
+
+  subroutine run_channel(cfg)
+    ! Spectrum of one channel at bias negf_vmax: <T>, G*L/W and the Fano factor
+    ! F = sum_k T(1-T) / sum_k T, which separates tunneling from ballistic modes.
+    type(sim_config_t), intent(in) :: cfg
+    real(dp) :: egrid(cfg%negf_ne), trans(cfg%negf_ne), trans_sq(cfg%negf_ne)
+    integer :: ie, iunit
+
+    call compute_negf_transmission(cfg, cfg%negf_vmax, egrid, trans, trans_sq)
+    open(newunit=iunit, file=trim(cfg%out_prefix)//'_channel.dat', status='replace', action='write')
+    write(iunit, '(A)') '# E(eV)  T  GL/W(e^2/h)  Fano'
+    do ie = 1, cfg%negf_ne
+      write(iunit, '(F14.8, 3ES20.10)') egrid(ie), trans(ie), &
+        2.0_dp * trans(ie) * sqrt(3.0_dp) * cfg%negf_nx_dev, 1.0_dp - trans_sq(ie) / trans(ie)
+    end do
+    close(iunit)
+  end subroutine run_channel
 
 end module tb_negf
