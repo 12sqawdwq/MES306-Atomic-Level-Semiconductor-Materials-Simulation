@@ -137,6 +137,8 @@ contains
     if (cfg%a_lat <= 0) error stop 'a_lat must be positive'
     if (cfg%kg_nkx < 1 .or. cfg%kg_nky < 1 .or. cfg%kg_ne < 1) error stop 'KG grids need at least one point'
     if (cfg%kg_eta <= 0 .or. cfg%negf_eta <= 0) error stop 'Broadening must be positive'
+    if (cfg%negf_nx_dev < 1 .or. cfg%negf_nky < 1 .or. cfg%negf_ne < 1 .or. cfg%negf_nv < 1) &
+      error stop 'negf_nx_dev, negf_nky, negf_ne and negf_nv must be at least 1'
     if (cfg%temp_k <= 0) error stop 'temp_k must be positive'
     ! The lead and device use one fixed four-atom cell; reject settings it cannot honor.
     if (cfg%negf_nx_lead /= 1) error stop 'negf_nx_lead: only 1 is supported'

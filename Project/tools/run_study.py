@@ -156,7 +156,7 @@ for case, gap in CASES.items():
 rows = []
 for cells in (4, 8, 16, 32, 64):
     for sign in (1, -1):
-        for delta in np.logspace(-5, -0.5, 28):
+        for delta in sorted([*np.logspace(-5, -0.5, 28), 0.0125]):
             rows.append([cells, delta, *exact(1.0, cells, vmin=sign * (1 + delta), vmax=sign * (1 + delta))[0][0]])
 save("onset.dat", "cells delta(eV) " + IV_HEADER, rows)
 

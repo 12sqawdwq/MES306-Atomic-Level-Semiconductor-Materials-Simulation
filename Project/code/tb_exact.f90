@@ -23,6 +23,7 @@ contains
     real(dp) :: node(NQ), weight(NQ), v, m, kt, inter, intra, fixed, edge, energy
     integer :: iv, ie, iunit
 
+    if (abs(cfg%negf_lead_shift) > 0.0_dp) error stop "task 'exact' supports undoped leads only: set negf_lead_shift = 0"
     call sine_quadrature(node, weight)
     m = 0.5_dp * abs(cfg%gap_delta)
     kt = KB_EV * cfg%temp_k
@@ -37,9 +38,12 @@ contains
       edge = 0.5_dp * abs(v) + m
       intra = window_integral(cfg, v, v, edge, edge + TAIL_KT * kt, kt, node, weight) &
             + window_integral(cfg, v, v, -edge - TAIL_KT * kt, -edge, kt, node, weight)
-      edge = m + 0.5_dp * abs(v) + TAIL_KT * kt
+      ! Fixed profile: split at the chemical potential, where f_L - f_R is steep.
+      edge = max(m, 0.5_dp * abs(v))
       fixed = window_integral(cfg, 0.0_dp, v, m, edge, kt, node, weight) &
-            + window_integral(cfg, 0.0_dp, v, -edge, -m, kt, node, weight)
+            + window_integral(cfg, 0.0_dp, v, -edge, -m, kt, node, weight) &
+            + window_integral(cfg, 0.0_dp, v, edge, edge + TAIL_KT * kt, kt, node, weight) &
+            + window_integral(cfg, 0.0_dp, v, -edge - TAIL_KT * kt, -edge, kt, node, weight)
       write(iunit, '(ES24.15E3, 5ES18.9E3)') v, 1.0e6_dp * [inter, intra, inter + intra, fixed, onset_law(cfg, v)]
     end do
     close(iunit)
@@ -77,7 +81,13 @@ contains
     ! f_L - f_R written without subtracting nearly equal numbers.
     real(dp), intent(in) :: energy, v, kt
     real(dp) :: df
-    df = sinh(0.5_dp * v / kt) / (cosh(energy / kt) + cosh(0.5_dp * v / kt))
+    real(dp) :: a, h, top
+    ! sinh(h) / (cosh(a) + cosh(h)), scaled by exp(-top) so that no term overflows.
+    a = abs(energy) / kt
+    h = 0.5_dp * abs(v) / kt
+    top = max(a, h)
+    df = sign(1.0_dp, v) * (exp(h - top) - exp(-h - top)) &
+         / (exp(a - top) + exp(-a - top) + exp(h - top) + exp(-h - top))
   end function fermi_window
 
   function mean_transmission(cfg, energy, v, node, weight) result(t_mean)
