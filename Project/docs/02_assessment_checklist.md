@@ -22,6 +22,28 @@ The official brief (`Project for the Assessment.pdf`, kept locally) lists delive
 - [x] Compare periodic KG and open-device NEGF, length scaling, broadening and voltage profiles. Page 3 separates the +1.50 V gapped current by summing quadrature weights at |E| < 0.50 eV and at all remaining points, including the edges. Page 5 compares the imposed gap with two graphene/hBN experiments.
 - [x] Rebuild and inspect the [five-page report](../report/report.pdf), including the four figures, two tables and nine references.
 
-## 4. Check the submission package
+## 4. M4 mock assessment: 89/100 for technical work
+
+The brief assigns 20 marks to each item. The deductions below are reviewer judgments, not published grading bands or a predicted grade. This review covers the [five-page report](../report/report.pdf) and the solver at [the M3 revision](https://github.com/12sqawdwq/MES306-Atomic-Level-Semiconductor-Materials-Simulation/commit/265b967). It assumes the work is eligible for assessment and leaves #16 and the submission test in #20 open. All paired values below give pristine graphene first and the 1 eV gap second.
+
+| Criterion | Mock mark | Evidence for both materials | Reason for withholding marks |
+|---|---:|---|---|
+| KG conductivity | 19/20 | [KG sum](../code/tb_kubo.f90#L42-L80), [pristine](../data/m2/pristine_KG750_kubo.dat) and [gapped](../data/m2/gap1.0_KG750_kubo.dat) tables, pp. 1 and 4. Neutral values are 1.27394 and 0.012841 e²/h. The report explains why the conductivity and density-of-states peaks differ. | The [built-in derivative check](../code/tb_model.f90#L133-L143) covers x only, although the solver reports both directions. |
+| NEGF conductivity | 17/20 | [Conductance conversion](../code/tb_negf.f90#L225-L239), [pristine](../data/m2/pristine_ky800_negf_cond.dat) and [gapped](../data/m2/gap1.0_ky800_negf_cond.dat) tables, p. 4. The effective values are 0.10581 and 0.0001573 e²/h. The code counts spin once and distinguishes G from GL/W. | Two accepted geometry settings have no effect. The length discussion is qualitative and only one length is shown. |
+| NEGF transmission | 18/20 | [Lead and device Green functions](../code/tb_negf.f90#L10-L148), [pristine](../data/m2/pristine_selected_bias_trans.dat) and [gapped](../data/m2/gap1.0_selected_bias_trans.dat) spectra, pp. 2 and 4. Both profiles coincide at equilibrium. The shifted lead gaps explain the split minima. | The broadening sweep tests equilibrium only. The report does not establish how sensitive the finite-bias in-gap peak is to broadening. |
+| I–V | 18/20 | [Landauer integration and bias loop](../code/tb_negf.f90#L150-L211), [pristine](../data/m2/pristine_selected_bias_iv.dat) and [gapped](../data/m2/gap1.0_selected_bias_iv.dat) tables, p. 3. The ramp gives 1.14 and 0.00206 µA at +0.50 V. Splitting the integral explains the high-bias current loss. | The two default inputs reproduce the coarse control only. The 0.25 V spacing resolves the broad trend but cannot locate a sharp turn-on voltage. |
+| Individual report | 17/20 | Pages 1–3 derive both methods and compare the two profiles. Page 4 quantifies the geometry and broadening effects. Page 5 compares the simulated gap with 14 and 17 meV experiments and explains why the current ratios cannot be transferred directly. | Window controls reduce the space for axis labels. The report does not show how to reproduce the selected runs or specify the energies and voltages behind its 136 independent transmission checks. |
+
+### Verification and priorities
+
+The six KG and bias tables matched the saved four-thread cloud run byte for byte. A clean GNU Fortran 12.2 LAPACK build reproduced both 800-point transverse conductivity tables. A separate check used centred finite differences of the closed-form hopping (step 0.00001 Å⁻¹) and two-band velocity projections instead of the solver's eigenvectors. At zero, 0.5 eV and each positive KG peak, the largest difference across both axes and materials was below 0.00000043 e²/h. All 802 conductance rows agreed with their transmission and geometry factors to relative tolerance 0.000001. Reintegrating the saved spectra at 300 K reproduced all 68 currents within 0.0000000001 µA. This last check tests quadrature and units, not the voltage profile itself.
+
+**Before packaging:** include the [full workflow](../README.md#run-the-same-validation-in-one-slurm-job) and its dependencies or equivalent report-specific inputs. Map `KG750`, `ky800` and `selected` to the figures. `task_mode='all'` does not run `bias`. Verify the extracted package against the eight report tables, not just the original control. No numerical blocker was found for the reported geometry.
+
+**Before claiming adjustable geometry:** changing `negf_ny_cell` or `negf_nx_lead` separately from 1 to 2 in a pristine NEGF run left transmission, conductance and current files byte-identical. The [configuration](../code/tb_params.f90#L114-L116) stores both but the [four-site cell](../code/tb_model.f90#L67-L116) is fixed. Reject unsupported values explicitly. The supplied inputs both use 1.
+
+**Optional improvements:** check both velocity derivatives in the solver, repeat the gapped +1.50 V calculation at smaller broadening with a converged grid, and sample more biases around +1 V. These are additional tests, not requirements in the brief.
+
+## 5. Check the submission package
 
 - [ ] Verify the platform deadline, naming and upload rules separately. Test the submission from a clean directory with original source, both inputs, build instructions and the individual report. Keep the lecturer's brief and example data outside the submission.
