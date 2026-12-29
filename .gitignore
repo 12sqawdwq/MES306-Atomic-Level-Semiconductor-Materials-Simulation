@@ -9,6 +9,11 @@ Thumbs.db
 *.zip
 *.7z
 
+# Local assessment material and build environment
+/Project/docs/Project for the Assessment.pdf
+/.venv/
+/Project/code/tb_transport
+
 # Local caches and temporary output
 __pycache__/
 *.py[cod]
