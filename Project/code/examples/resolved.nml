@@ -6,7 +6,7 @@
   negf_nx_dev = 4
   negf_nky    = 1200
   negf_emin   = 0.0d0
-  negf_vmax   = 1.5d0
+  negf_bias   = 1.5d0
   negf_ramp   = 'atom'
   negf_eta    = 1.0d-6
 /

@@ -5,7 +5,7 @@ module tb_negf
   use tb_model,  only: graphene_orth_cell_matrices
   implicit none
   private
-  public :: run_negf_transport, verify_recursion, potential_fraction, run_resolved
+  public :: run_negf_transport, verify_recursion, potential_fraction, fermi_window, run_resolved
 
 contains
 
@@ -223,6 +223,19 @@ contains
     end if
   end function potential_fraction
 
+  pure function fermi_window(energy, v, kt) result(df)
+    ! f_L - f_R written without subtracting nearly equal numbers.
+    real(dp), intent(in) :: energy, v, kt
+    real(dp) :: df
+    real(dp) :: a, h, top
+    ! sinh(h) / (cosh(a) + cosh(h)), scaled by exp(-top) so that no term overflows.
+    a = abs(energy) / kt
+    h = 0.5_dp * abs(v) / kt
+    top = max(a, h)
+    df = sign(1.0_dp, v) * (exp(h - top) - exp(-h - top)) &
+         / (exp(a - top) + exp(-a - top) + exp(h - top) + exp(-h - top))
+  end function fermi_window
+
   function landauer_current(cfg, egrid, trans, vbias) result(current_a)
     ! Landauer-Buttiker finite-bias current:
     !   I(V) = (2e/h) * int T(E) * [f_L(E) - f_R(E)] dE
@@ -233,22 +246,16 @@ contains
     real(dp) :: current_a
 
     integer :: ie, ne
-    real(dp) :: de, kbt, mu_l, mu_r, f_l, f_r, arg_l, arg_r, integ, wt
+    real(dp) :: de, kbt, integ, wt
 
     ne  = cfg%negf_ne
     kbt = KB_EV * cfg%temp_k
     de = (cfg%negf_emax - cfg%negf_emin) / (ne - 1)
-    mu_l =  0.5_dp * vbias
-    mu_r = -0.5_dp * vbias
     integ = 0.0_dp
     do ie = 1, ne
-      arg_l = max(-100.0_dp, min(100.0_dp, (egrid(ie) - mu_l) / kbt))
-      arg_r = max(-100.0_dp, min(100.0_dp, (egrid(ie) - mu_r) / kbt))
-      f_l = 1.0_dp / (1.0_dp + exp(arg_l))
-      f_r = 1.0_dp / (1.0_dp + exp(arg_r))
       wt = 1.0_dp
       if (ie == 1 .or. ie == ne) wt = 0.5_dp
-      integ = integ + wt * trans(ie) * (f_l - f_r) * de
+      integ = integ + wt * trans(ie) * fermi_window(egrid(ie), vbias, kbt) * de
     end do
     current_a = G0_SI * integ
   end function landauer_current
@@ -345,9 +352,12 @@ contains
     ! grid would return a plausible but wrong current.
     type(sim_config_t), intent(in) :: cfg
     real(dp), parameter :: TAIL_KT = 10.0_dp
-    real(dp) :: reach
+    real(dp) :: reach, step
 
     if (cfg%negf_ne < 2) error stop 'Currents need at least two energies'
+    step = (cfg%negf_emax - cfg%negf_emin) / (cfg%negf_ne - 1)
+    if (step > KB_EV * cfg%temp_k) print '(A,F7.4,A,F7.4,A)', 'WARNING: the energy step ', step, &
+      ' eV exceeds kT = ', KB_EV * cfg%temp_k, ' eV; currents may be wrong, increase negf_ne'
     reach = 0.5_dp * (max(abs(cfg%negf_vmin), abs(cfg%negf_vmax)) + abs(cfg%gap_delta)) &
             + TAIL_KT * KB_EV * cfg%temp_k
     if (cfg%negf_emin > -reach .or. cfg%negf_emax < reach) then
@@ -357,15 +367,20 @@ contains
   end subroutine require_current_window
 
   subroutine run_channel(cfg)
-    ! Spectrum of one channel at bias negf_vmax: <T>, G*L/W and the Fano factor
+    ! Spectrum of one channel at bias negf_bias: <T>, 2*T*L/W and the Fano factor
     ! F = sum_k T(1-T) / sum_k T, which separates tunneling from ballistic modes.
     type(sim_config_t), intent(in) :: cfg
     real(dp) :: egrid(cfg%negf_ne), trans(cfg%negf_ne), trans_sq(cfg%negf_ne), fano
     integer :: ie, iunit, mid
+    character(len=12) :: label
 
-    call compute_negf_transmission(cfg, cfg%negf_vmax, egrid, trans, trans_sq)
+    call compute_negf_transmission(cfg, cfg%negf_bias, egrid, trans, trans_sq)
     open(newunit=iunit, file=trim(cfg%out_prefix)//'_channel.dat', status='replace', action='write')
-    write(iunit, '(A)') '# E(eV)  T  GL/W(e^2/h)  Fano'
+    ! 2*T*L/W is the sheet conductivity GL/W at zero bias only. At finite bias
+    ! dI/dV also contains the change of T with V.
+    label = 'GL/W'
+    if (abs(cfg%negf_bias) > 0.0_dp) label = '2T(E,V)L/W'
+    write(iunit, '(3A)') '# E(eV)  T  ', trim(label), '(e^2/h)  Fano'
     do ie = 1, cfg%negf_ne
       ! The Fano factor is undefined without transmission; -1 marks that case.
       fano = -1.0_dp
@@ -376,7 +391,8 @@ contains
     close(iunit)
     mid = (cfg%negf_ne + 1) / 2
     print '(A,A)', 'Written: ', trim(cfg%out_prefix)//'_channel.dat'
-    print '(A,F8.4,A,2ES14.5)', '  at E = ', egrid(mid), ' eV, T and GL/W (e^2/h): ', trans(mid), &
+    print '(A,F8.4,A,F7.3,3A,2ES14.5)', '  at E = ', egrid(mid), ' eV, V = ', cfg%negf_bias, &
+      ' V, T and ', trim(label), ' (e^2/h): ', trans(mid), &
       2.0_dp * trans(mid) * sqrt(3.0_dp) * cfg%negf_nx_dev
   end subroutine run_channel
 
@@ -389,7 +405,7 @@ contains
     write(iunit, '(A)') '# ky*a/(2*pi) T(E,V,ky)'
     do ik = 0, cfg%negf_nky - 1
       ky = real(ik, dp) / cfg%negf_nky
-      write(iunit, '(2ES22.12E3)') ky, channel_transmission(cfg, cfg%negf_emin, ky, cfg%negf_vmax)
+      write(iunit, '(2ES22.12E3)') ky, channel_transmission(cfg, cfg%negf_emin, ky, cfg%negf_bias)
     end do
     close(iunit)
     print '(A,A)', 'Written: ', trim(cfg%out_prefix)//'_resolved.dat'

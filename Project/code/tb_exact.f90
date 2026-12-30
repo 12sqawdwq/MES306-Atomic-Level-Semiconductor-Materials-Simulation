@@ -5,13 +5,15 @@ module tb_exact
   ! pair and b = 2|t| cos(ky a/2) between pairs. The lead self-energy then has a
   ! closed form at real energy, so eta is not needed. Only ky with open modes in
   ! both leads carry current; their limits are known exactly.
+  use ieee_arithmetic, only: ieee_is_finite
   use tb_params, only: dp, PI, G0_SI, KB_EV, sim_config_t
-  use tb_negf,   only: potential_fraction
+  use tb_negf,   only: potential_fraction, fermi_window
   implicit none
   private
   public :: run_exact
 
   integer, parameter :: NQ = 80            ! quadrature points per dimension
+  real(dp), parameter :: BIG = 1.0e100_dp  ! rescale determinants beyond this size
   real(dp), parameter :: TAIL_KT = 40.0_dp ! thermal tail kept beyond the band edge
 
 contains
@@ -47,6 +49,7 @@ contains
             + window_integral(cfg, 0.0_dp, v, -edge, -m, kt, node, weight) &
             + window_integral(cfg, 0.0_dp, v, edge, edge + TAIL_KT * kt, kt, node, weight) &
             + window_integral(cfg, 0.0_dp, v, -edge - TAIL_KT * kt, -edge, kt, node, weight)
+      if (.not. ieee_is_finite(inter + intra + fixed)) error stop 'Non-finite current'
       write(iunit, '(ES24.15E3, 5ES18.9E3)') v, 1.0e6_dp * [inter, intra, inter + intra, fixed, onset_law(cfg, v)]
     end do
     close(iunit)
@@ -82,19 +85,6 @@ contains
     current = G0_SI * current
   end function window_integral
 
-  pure function fermi_window(energy, v, kt) result(df)
-    ! f_L - f_R written without subtracting nearly equal numbers.
-    real(dp), intent(in) :: energy, v, kt
-    real(dp) :: df
-    real(dp) :: a, h, top
-    ! sinh(h) / (cosh(a) + cosh(h)), scaled by exp(-top) so that no term overflows.
-    a = abs(energy) / kt
-    h = 0.5_dp * abs(v) / kt
-    top = max(a, h)
-    df = sign(1.0_dp, v) * (exp(h - top) - exp(-h - top)) &
-         / (exp(a - top) + exp(-a - top) + exp(h - top) + exp(-h - top))
-  end function fermi_window
-
   function mean_transmission(cfg, energy, v, node, weight) result(t_mean)
     ! Average of T over the transverse zone, restricted to modes open in both leads.
     type(sim_config_t), intent(in) :: cfg
@@ -125,10 +115,11 @@ contains
 
   function chain_transmission(cfg, energy, v, b) result(trans)
     ! T = 4 Im(Sigma_L) Im(Sigma_R) |G_1n|^2, with G_1n from the tridiagonal
-    ! determinant. Each step is divided by its bond to avoid overflow.
+    ! determinant. Each step is divided by its bond; log_scale holds the factors
+    ! removed when a long forbidden region makes the determinant large.
     type(sim_config_t), intent(in) :: cfg
     real(dp), intent(in) :: energy, v, b
-    real(dp) :: trans, m, t, bond, next_bond, v_channel
+    real(dp) :: trans, m, t, bond, next_bond, v_channel, log_scale
     complex(dp) :: sig_l, sig_r, p_old, p, p_new, diag
     integer :: ix, i, site
 
@@ -142,6 +133,7 @@ contains
     p_old = 0.0_dp
     p = 1.0_dp
     bond = 0.0_dp
+    log_scale = 0.0_dp
     do ix = 1, cfg%negf_nx_dev
       do i = 1, 4
         site = 4 * (ix - 1) + i
@@ -156,9 +148,14 @@ contains
         p_old = p
         p = p_new
         bond = next_bond
+        if (abs(p) > BIG) then
+          log_scale = log_scale + log(BIG)
+          p_old = p_old / BIG
+          p = p / BIG
+        end if
       end do
     end do
-    trans = 4.0_dp * aimag(sig_l) * aimag(sig_r) / abs(p)**2
+    trans = 4.0_dp * aimag(sig_l) * aimag(sig_r) / abs(p)**2 * exp(-2.0_dp * log_scale)
   end function chain_transmission
 
   pure function lead_self_energy(z, m, t, b) result(sigma)
@@ -179,7 +176,7 @@ contains
     ! on the end sites for one polarity, which removes both end sites from D.
     type(sim_config_t), intent(in) :: cfg
     real(dp), intent(in) :: v
-    real(dp) :: current, m, t, delta, det_old, det, det_new, v0
+    real(dp) :: current, m, t, delta, det_old, det, det_new, v0, log_scale
     integer :: ix, i, site, n
     logical :: trimmed
 
@@ -193,6 +190,7 @@ contains
     n = 4 * cfg%negf_nx_dev
     det_old = 0.0_dp
     det = 1.0_dp
+    log_scale = 0.0_dp
     do ix = 1, cfg%negf_nx_dev
       do i = 1, 4
         site = 4 * (ix - 1) + i
@@ -201,10 +199,15 @@ contains
                   / t * det - det_old
         det_old = det
         det = det_new
+        if (abs(det) > BIG) then
+          log_scale = log_scale + log(BIG)
+          det_old = det_old / BIG
+          det = det / BIG
+        end if
       end do
     end do
     current = sign(1.0_dp, v) * G0_SI * 8.0_dp * tanh(m / (2.0_dp * KB_EV * cfg%temp_k)) * delta**2.5_dp &
-              / (15.0_dp * sqrt(3.0_dp) * t * sqrt(m) * det**2)
+              / (15.0_dp * sqrt(3.0_dp) * t * sqrt(m) * det**2) * exp(-2.0_dp * log_scale)
   end function onset_law
 
   subroutine sine_quadrature(node, weight)

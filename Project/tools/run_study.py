@@ -93,35 +93,22 @@ def finite_contacts(length, mass, doping):
 
 (OUT / "inputs").mkdir(parents=True, exist_ok=True)
 
-# Band energies in fractional reciprocal coordinates. Removing the phase of
-# the first bond leaves displacements +a1 and -a2 for the other two bonds.
-def band(x, y, gap):
-    return np.hypot(T_HOP * abs(1 + np.exp(2j*np.pi*x) + np.exp(-2j*np.pi*y)), gap / 2)
-
-
-corners = np.array([[0, 0], [0.5, 0], [1/3, 1/3], [0, 0]])  # Gamma, M, K, Gamma
-xy = np.vstack([np.linspace(a, b, 120, endpoint=False) for a, b in zip(corners, corners[1:])] + [corners[-1:]])
-# b1 and b2 enclose 60 degrees; plot against true distance in units of |b1|.
-dx, dy = np.diff(xy, axis=0).T
-distance = np.r_[0, np.cumsum(np.sqrt(dx**2 + dy**2 + dx*dy))]
-save("bands.dat", "s/|b1| k1 k2 positive_energy(eV): gap0 gap0.4 gap1", np.column_stack(
-    [distance, xy, *(band(*xy.T, g) for g in (0, 0.4, 1))]))
-axis = (np.arange(4800) + 0.5) / 4800
-edges = np.linspace(-8.2, 8.2, 329)
-counts = np.zeros((3, len(edges) - 1))
-for block in np.array_split(axis, 48):
-    kinetic = band(block[:, None], axis[None, :], 0)
-    for i, gap in enumerate((0, 0.4, 1)):
-        e = np.hypot(kinetic, gap / 2)
-        counts[i] += np.histogram(e, edges)[0] + np.histogram(-e, edges)[0]
-cols = 2 * counts / (len(axis)**2 * np.diff(edges))  # two spins per state
-save("dos.dat", "bin_center(eV) DOS(states/eV/primitive_cell): gap0 gap0.4 gap1", np.column_stack(
-    [(edges[:-1] + edges[1:]) / 2, *cols]))
+# Bands on Gamma-M-K-Gamma and density of states on a midpoint mesh.
+# Unequal divisions keep the states at exactly |t| off the bin edges.
+upper, dos = [], []
+for gap in (0, 0.4, 1):
+    path = fortran('bands', task_mode='bands', gap_delta=gap, kg_nkx=4800, kg_nky=4798,
+                   kg_ne=328, kg_emin=-8.175, kg_emax=8.175)
+    upper.append(path[:, 4])
+    dos.append(np.loadtxt(TMP / 'run_dos.dat'))
+save("bands.dat", "s/|b1| k1 k2 positive_energy(eV): gap0 gap0.4 gap1", np.column_stack([path[:, :3], *upper]))
+save("dos.dat", "bin_center(eV) DOS(states/eV/primitive_cell): gap0 gap0.4 gap1",
+     np.column_stack([dos[0][:, 0], *(d[:, 1] for d in dos)]))
 
 cols = []
 for gap in (0, 0.4, 1):
     s = fortran('resolved', task_mode='resolved', gap_delta=gap, negf_eta=COHERENT, negf_emin=0.0,
-                negf_ne=1, negf_nky=1200, negf_ramp='atom', negf_vmax=1.5)
+                negf_ne=1, negf_nky=1200, negf_ramp='atom', negf_bias=1.5)
     cols.append(s[:, 1])
 save('resolved.dat', 'ky*a/(2*pi) T(E=0,V=1.5): gap0 gap0.4 gap1', np.column_stack([s[:, 0], *cols]))
 
@@ -133,13 +120,24 @@ for gap in (0, 0.1, 0.4, 1):
         rows.extend([gap, temp, *row[:5]] for row in iv)
 save('thermal.dat', 'gap(eV) temperature(K) V inter intra ramp fixed (currents in uA)', rows)
 
+# Zero-bias conductivity of the uniform device at 300 K: fixed-profile current at a bias far below kT/e,
+# against the thermal average of the exact mode count.
+rows = []
+energy = np.linspace(-3, 3, 60001)
+for gap in CASES.values():
+    v = 1e-4
+    current = fortran('exact_iv', task_mode='exact', gap_delta=gap, negf_nv=1, negf_vmin=v, negf_vmax=v, negf_ne=2)[4]
+    average = trapezoid(modes(energy, gap / 2) / (4 * KT * np.cosh(energy / (2 * KT))**2), energy)
+    rows.append([gap, 300, 8 * math.sqrt(3) * current / (G0 * v), 8 * math.sqrt(3) * average])
+save('conductance_300K.dat', 'gap(eV) temperature(K) GL/W(e2/h) mode_count_average', rows)
+
 # A matched comparison at fixed Fermi energy (conductivity) and bias (T and I).
 rows = []
 for gap in (0, 0.1, 0.2, 0.4, 0.7, 1):
     kg = fortran('kubo', task_mode='kubo', gap_delta=gap, kg_nkx=750, kg_nky=750,
                  kg_ne=1, kg_emin=1.0, kg_eta=0.05)
     channel = fortran('channel', task_mode='channel', gap_delta=gap, negf_ne=1, negf_emin=1.0,
-                      negf_eta=COHERENT, negf_nky=8000, negf_vmax=0.0)
+                      negf_eta=COHERENT, negf_nky=8000, negf_bias=0.0)
     iv = fortran('exact_iv', task_mode='exact', gap_delta=gap, negf_nv=1, negf_vmin=1.5,
                  negf_vmax=1.5, negf_ramp='atom', negf_ne=3, negf_emin=-0.01, negf_emax=0.01)
     spectrum = np.loadtxt(TMP / 'run_exact_trans.dat')
@@ -168,7 +166,7 @@ save("kg_neutrality.dat", "gap(eV) eta(eV) sigma_xx(0) Dirac_closed_form", rows)
 for case, gap in CASES.items():
     columns = []
     for eta in (0.025, 0.001, COHERENT):
-        s = fortran("channel", task_mode="channel", gap_delta=gap, negf_eta=eta, negf_vmax=0.0,
+        s = fortran("channel", task_mode="channel", gap_delta=gap, negf_eta=eta, negf_bias=0.0,
                     negf_nky=8000, negf_ne=301, negf_emin=-3.0, negf_emax=3.0)
         columns.append(s[:, 1])
     save(f"trans_{case}.dat", "E(eV) T(25meV) T(1meV) T(1ueV) exact_modes",
@@ -180,7 +178,7 @@ rows = []
 for gap in (0.0, 0.1, 0.2, 0.4, 1.0):
     for shift in ((-0.5, -1.0, -1.5) if gap == 0 else (-1.0,)):
         for cells in (4, 8, 16, 32, 64, 128):
-            s = fortran("channel", task_mode="channel", gap_delta=gap, negf_nx_dev=cells, negf_vmax=0.0,
+            s = fortran("channel", task_mode="channel", gap_delta=gap, negf_nx_dev=cells, negf_bias=0.0,
                         negf_lead_shift=shift, negf_nky=8000, **neutral)[1]
             u = gap / 2 * cells * CELL / HV
             rows.append([gap, shift, cells, cells * CELL, u, s[2], s[3], pseudodiffusive(u),
@@ -194,7 +192,7 @@ for gap in (0.0, 0.4, 1.0):
         for cells in (4, 8, 16, 32):
             for v in (1.2, 1.4, 1.6, 1.8, 2.0):
                 t = [fortran("channel", task_mode="channel", gap_delta=gap, negf_nx_dev=cells,
-                             negf_vmax=sign * v, negf_ramp=ramp, negf_nky=8000, **neutral)[1, 1]
+                             negf_bias=sign * v, negf_ramp=ramp, negf_nky=8000, **neutral)[1, 1]
                      for sign in (1, -1)]
                 field = v / (cells * CELL)
                 rows.append([gap, ramp == "layer", cells, v, field, *t, zener(field, gap / 2)])
@@ -260,7 +258,7 @@ rows = []
 for gap in CASES.values():
     for eta in (0.025, COHERENT):
         for cells in (2, 4, 8, 16):
-            s = fortran("channel", task_mode="channel", gap_delta=gap, negf_nx_dev=cells, negf_eta=eta, negf_vmax=0.0,
+            s = fortran("channel", task_mode="channel", gap_delta=gap, negf_nx_dev=cells, negf_eta=eta, negf_bias=0.0,
                         negf_nky=8000, negf_ne=3, negf_emin=-1.0, negf_emax=1.0)
             for energy, t, sheet, _ in s[1:]:
                 rows.append([gap, eta, cells, cells * CELL, energy, t, G0 * t, sheet, modes(energy, gap / 2)])

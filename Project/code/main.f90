@@ -3,16 +3,18 @@ program main
   ! task_mode selects the calculation and its output files (prefix out_prefix):
   !   check_model  gap at K, derivatives and Hermiticity; no files
   !   check_negf   recursive Green function vs full inversion; no files
+  !   bands        bands on Gamma-M-K-Gamma, density of states    _bands.dat, _dos.dat
   !   kubo         KG conductivity spectrum                       _kubo.dat
   !   negf         T(E), G, GL/W and fixed-spectrum I-V           _negf_*.dat
   !   bias         T(E,V) and I-V with bands following the bias   _bias_*.dat
-  !   channel      T, GL/W and Fano factor of one channel         _channel.dat
-  !   resolved     T(ky) at negf_emin and negf_vmax               _resolved.dat
+  !   channel      T(E), GL/W and Fano factor at bias negf_bias   _channel.dat
+  !   resolved     T(ky) at energy negf_emin and bias negf_bias   _resolved.dat
   !   exact        uniform device without broadening              _exact_*.dat
   !   probe        T(E) only                                      _negf_trans.dat
   !   all          check_model + kubo + negf
   use tb_params, only: sim_config_t, read_config
   use tb_model,  only: verify_model
+  use tb_bands,  only: run_bands
   use tb_kubo,   only: run_kubo_greenwood
   use tb_negf,   only: run_negf_transport, verify_recursion, run_resolved
   use tb_exact,  only: run_exact
@@ -36,6 +38,8 @@ program main
     call verify_model(cfg)
   case ('check_negf')
     call verify_recursion(cfg)
+  case ('bands')
+    call run_bands(cfg)
   case ('kubo')
     call run_kubo_greenwood(cfg)
   case ('negf', 'bias', 'probe', 'channel')

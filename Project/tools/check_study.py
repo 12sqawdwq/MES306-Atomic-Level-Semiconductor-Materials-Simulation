@@ -12,7 +12,7 @@ NEW = Path(sys.argv[1]).resolve()
 DATA = Path(__file__).resolve().parents[1] / "data"
 CASES = ("pristine", "gapped")
 TABLES = ["kg_neutrality", "contacts", "zener", "onset", "onset_held", "iv_matrix", "iv_subgap", "window", "length",
-          "broadening_1500mV", "bands", "dos", "resolved", "thermal", "gap_sweep"]
+          "broadening_1500mV", "bands", "dos", "resolved", "thermal", "gap_sweep", "conductance_300K"]
 TABLES += [f"{kind}_{case}" for kind in ("trans", "spectra", "iv") for case in CASES]
 TABLES += [f"iv_{case}_25meV" for case in CASES]
 TABLES += [f"kg_{case}_{eta}meV" for case in CASES for eta in ("100", "50", "25", "12.5")]
@@ -86,6 +86,8 @@ for case, row in zip(CASES, sweep[[0, -1]]):
     ref = [kg[kg[:, 0] == 1, 1].item(), 8 * np.sqrt(3) * t[t[:, 0] == 1, 3].item(),
            s[s[:, 0] == 0, 4].item(), *iv[iv[:, 0] == 1.5, 3:5][0]]
     check(f'{case} gap sweep vs original spectra and currents', ratio(row[1:], ref), 1e-6)
+warm = new['conductance_300K']
+check('300 K conductivity of the uniform device vs averaged mode count', ratio(warm[:, 2], warm[:, 3]), 1e-3)
 thermal = new['thermal']
 check('thermal current components sum to ramp current', ratio(thermal[:, 3]+thermal[:, 4], thermal[:, 5]), 1e-7)
 if np.any(thermal[thermal[:, 2] <= thermal[:, 0], 3] != 0):

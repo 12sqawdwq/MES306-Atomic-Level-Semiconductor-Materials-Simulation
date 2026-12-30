@@ -20,6 +20,7 @@
   negf_emin    = -5.0d0
   negf_emax    = 5.0d0
   negf_eta     = 0.025d0
+  negf_ramp    = 'layer'
   temp_k       = 300.0d0
   negf_nv      = 101
   negf_vmin    = -2.0d0

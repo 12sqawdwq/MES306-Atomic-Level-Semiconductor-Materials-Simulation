@@ -1,0 +1,12 @@
+! Report Fig. 9: bands along Gamma-M-K-Gamma and density of states.
+! kg_nkx x kg_nky is the midpoint mesh; kg_ne bins are centered from kg_emin to kg_emax.
+&sim_params
+  task_mode       = 'bands'
+  out_prefix      = 'gapped'
+  gap_delta       = 1.0d0
+  kg_nkx          = 4800
+  kg_nky          = 4798
+  kg_ne           = 328
+  kg_emin         = -8.175d0
+  kg_emax         = 8.175d0
+/

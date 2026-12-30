@@ -12,7 +12,7 @@ contains
     real(dp) :: a1(2), a2(2), b1(2), b2(2), delta(2, 3), area_uc
     real(dp), allocatable :: egrid(:), sig_xx(:), sig_yy(:)
     integer :: ix, iy, ie, nkx, nky, ne, nktot, iunit
-    real(dp) :: kvec(2), w(2), eta, de, e0, d1, d2, pref_e2h, e2h_si
+    real(dp) :: kvec(2), w(2), eta, de, e0, d1, d2, pref_e2h, e2h_si, spacing
     complex(dp) :: H(2, 2), dHx(2, 2), dHy(2, 2), U(2, 2)
     complex(dp) :: Vx(2, 2), Vy(2, 2)
     real(dp) :: vx2(2, 2), vy2(2, 2), c_xx, c_yy
@@ -35,6 +35,12 @@ contains
     end do
 
     call graphene_lattice_vectors(cfg%a_lat, a1, a2, b1, b2, delta, area_uc)
+
+    ! Neighboring wavevectors differ in energy by up to hbar*v*|b|/n. A narrower
+    ! Lorentzian falls between the sampled levels.
+    spacing = 0.5_dp * sqrt(3.0_dp) * cfg%a_lat * abs(cfg%t_hop) * norm2(b1) / min(nkx, nky)
+    if (spacing > eta) print '(A,ES9.2,A,ES9.2,A)', 'WARNING: kg_eta = ', eta, &
+      ' eV is below the level spacing of the mesh, ', spacing, ' eV; increase kg_nkx and kg_nky'
 
     sig_xx = 0.0_dp
     sig_yy = 0.0_dp
@@ -83,12 +89,12 @@ contains
     open(newunit=iunit, file=trim(fname), status='replace', action='write')
     write(iunit, '(A)') '# E(eV)  sigma_xx(S)  sigma_yy(S)  sigma_xx(e^2/h)  sigma_yy(e^2/h)'
     do ie = 1, ne
-      write(iunit, '(F12.6, 2ES16.6, 2F14.6)') egrid(ie), sig_xx(ie) * e2h_si, sig_yy(ie) * e2h_si, sig_xx(ie), sig_yy(ie)
+      write(iunit, '(F12.6, 2ES16.6, 2ES18.9)') egrid(ie), sig_xx(ie) * e2h_si, sig_yy(ie) * e2h_si, sig_xx(ie), sig_yy(ie)
     end do
     close(iunit)
 
     print '(A,A)', 'Kubo-Greenwood written: ', trim(fname)
-    print '(A,2F12.6,A)', '  at mid-grid (e^2/h) : ', sig_xx((ne + 1) / 2), sig_yy((ne + 1) / 2), ' e^2/h'
+    print '(A,2ES14.6,A)', '  at mid-grid (e^2/h) : ', sig_xx((ne + 1) / 2), sig_yy((ne + 1) / 2), ' e^2/h'
     print '(A,2ES12.4,A)', '  max sigma (S)       : ', maxval(sig_xx) * e2h_si, maxval(sig_yy) * e2h_si, ' S'
 
     deallocate(egrid, sig_xx, sig_yy)

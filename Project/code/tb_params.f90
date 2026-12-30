@@ -39,9 +39,10 @@ module tb_params
     real(dp) :: negf_eta       = 0.025_dp
     real(dp) :: temp_k         = 300.0_dp
     real(dp) :: negf_lead_shift = 0.0_dp  ! eV, rigid shift of both lead bands (contact doping)
-    character(len=8) :: negf_ramp = 'layer' ! channel potential: 'layer' (per cell), 'atom' (linear)
+    character(len=8) :: negf_ramp = 'atom'  ! channel potential: 'atom' (linear), 'layer' (per cell)
                                             ! or 'held' (task 'exact': linear, frozen at e|V| = gap)
-    integer  :: negf_nv        = 101
+    real(dp) :: negf_bias      = 0.0_dp   ! V, the one bias of tasks 'channel' and 'resolved'
+    integer  :: negf_nv        = 101      ! bias sweep of tasks 'negf', 'bias' and 'exact'
     real(dp) :: negf_vmin      = -2.0_dp
     real(dp) :: negf_vmax      = 2.0_dp
   end type sim_config_t
@@ -59,7 +60,7 @@ contains
     real(dp) :: kg_emin, kg_emax, kg_eta
     integer  :: negf_nx_lead, negf_nx_dev, negf_ny_cell, negf_nky, negf_ne, negf_nv
     real(dp) :: negf_emin, negf_emax, negf_eta, temp_k, negf_vmin, negf_vmax
-    real(dp) :: negf_lead_shift
+    real(dp) :: negf_lead_shift, negf_bias
     character(len=8) :: negf_ramp
     integer  :: u, ios
     character(len=200) :: msg
@@ -68,7 +69,7 @@ contains
          kg_nkx, kg_nky, kg_ne, kg_emin, kg_emax, kg_eta, &
          negf_nx_lead, negf_nx_dev, negf_ny_cell, negf_nky, negf_ne, &
          negf_emin, negf_emax, negf_eta, temp_k, negf_nv, negf_vmin, negf_vmax, &
-         negf_lead_shift, negf_ramp
+         negf_lead_shift, negf_ramp, negf_bias
 
     ! Defaults
     task_mode    = cfg%task_mode
@@ -96,6 +97,7 @@ contains
     negf_vmax    = cfg%negf_vmax
     negf_lead_shift = cfg%negf_lead_shift
     negf_ramp    = cfg%negf_ramp
+    negf_bias    = cfg%negf_bias
 
     open(newunit=u, file=trim(filename), status='old', action='read', iostat=ios)
     if (ios /= 0) then
@@ -135,12 +137,14 @@ contains
     cfg%negf_vmax    = negf_vmax
     cfg%negf_lead_shift = negf_lead_shift
     cfg%negf_ramp    = negf_ramp
+    cfg%negf_bias    = negf_bias
 
     if (.not. all(ieee_is_finite([a_lat, t_hop, gap_delta, kg_emin, kg_emax, kg_eta, negf_emin, negf_emax, &
-        negf_eta, temp_k, negf_vmin, negf_vmax, negf_lead_shift]))) error stop 'Input values must be finite numbers'
+        negf_eta, temp_k, negf_vmin, negf_vmax, negf_lead_shift, negf_bias]))) error stop 'Input values must be finite numbers'
     if (cfg%a_lat <= 0) error stop 'a_lat must be positive'
     if (abs(cfg%t_hop) <= 0) error stop 't_hop must be nonzero'
     if (cfg%kg_nkx < 1 .or. cfg%kg_nky < 1 .or. cfg%kg_ne < 1) error stop 'KG grids need at least one point'
+    if (cfg%kg_ne > 1 .and. cfg%kg_emax <= cfg%kg_emin) error stop 'kg_emax must exceed kg_emin'
     if (cfg%kg_eta <= 0) error stop 'kg_eta must be positive'
     ! Only the task 'exact' works without broadening; it ignores negf_eta.
     if (cfg%negf_eta < 0 .or. (cfg%negf_eta <= 0 .and. cfg%task_mode /= 'exact')) &

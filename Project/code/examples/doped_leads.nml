@@ -10,5 +10,5 @@
   negf_ne         = 1
   negf_emin       = 0.0d0
   negf_eta        = 1.0d-6
-  negf_vmax       = 0.0d0
+  negf_bias       = 0.0d0
 /
