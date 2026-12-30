@@ -173,9 +173,9 @@ if (n == 3) {
     }
     set xlabel 'Gap Δ (eV)'; set xrange [-.02:1.02]; set xtics .2
     set yrange [0:1.06]; set ytics .2; set ylabel 'Fraction of pristine value'
-    set title ta('Conductivity at 1 eV'); set key bottom left
+    set title ta('Conductivity at 1 eV'); set key at graph .08,.03 bottom left Left
     plot file u 1:($2/pristine[2]) w lp pt 7 lw 1.6 lc rgb B t 'KG', '' u 1:($3/pristine[3]) w lp pt 4 dt 2 lw 1.6 lc rgb R t 'NEGF'
-    set title tb('Transmission and current at 1.5 V'); unset ylabel
+    set title tb('Transmission and current at 1.5 V'); unset ylabel; set key bottom left Right
     plot file u 1:($4/pristine[4]) w lp pt 9 lw 1.6 lc rgb K t 'T(0), ramp', '' u 1:($6/pristine[6]) w lp pt 4 dt 2 lw 1.6 lc rgb B t 'I, fixed', '' u 1:($5/pristine[5]) w lp pt 7 lw 1.6 lc rgb R t 'I, ramp'
 }
 if (n == 4) {
