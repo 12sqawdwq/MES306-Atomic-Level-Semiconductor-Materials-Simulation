@@ -1,0 +1,46 @@
+\clearpage
+\section{Source code}
+\label{sec:source}
+This appendix lists all code behind the results, read directly from the source files. The Fortran modules appear in the order in which they are compiled. The same files, with the stored tables for the tests, are online:
+\begin{center}\url{https://github.com/12sqawdwq/MES306-Graphene-Transport-Code}\end{center}
+\lstdefinestyle{full}{basicstyle=\ttfamily\fontsize{7}{8}\selectfont,commentstyle=\color{ink},numbers=left,numberstyle=\fontsize{5}{8}\selectfont\color{gray},numbersep=4pt,xleftmargin=12pt,xrightmargin=0pt,backgroundcolor={},breakindent=12pt,aboveskip=2pt,belowskip=8pt,
+literate={η}{{$\eta$}}1 {σ}{{$\sigma$}}1 {Δ}{{$\Delta$}}1 {Γ}{{$\Gamma$}}1 {π}{{$\pi$}}1 {μ}{{$\mu$}}1 {µ}{{$\mu$}}1 {ħ}{{$\hbar$}}1 {√}{{$\surd$}}1 {²}{{$^2$}}1 {×}{{$\times$}}1 {±}{{$\pm$}}1 {−}{{$-$}}1 {–}{{--}}1}
+\lstdefinelanguage{plain}{morecomment=[l]{\#},morestring=[b]{'},morestring=[b]{"},showstringspaces=false}
+\newcommand{\file}[3]{\par\medskip\noindent\textbf{\path{#1}}\enspace{\small #3}\nopagebreak\lstinputlisting[style=full,language={#2}]{../#1}}
+\newcommand{\infile}[1]{\par\smallskip\noindent\textbf{\small\path{#1}}\nopagebreak\lstinputlisting[style=full,language={[90]Fortran},numbers=none,xleftmargin=0pt]{../code/#1}}
+\subsection{Fortran}
+\file{code/tb_params.f90}{[90]Fortran}{Constants, input file and its checks.}
+\file{code/tb_linalg.f90}{[90]Fortran}{Eigensystem and matrix inverse.}
+\file{code/tb_model.f90}{[90]Fortran}{Hamiltonian, tunable gap and velocity operators.}
+\file{code/tb_bands.f90}{[90]Fortran}{Bands and density of states.}
+\file{code/tb_kubo.f90}{[90]Fortran}{Kubo--Greenwood conductivity.}
+\file{code/tb_negf.f90}{[90]Fortran}{NEGF conductivity, transmission and current.}
+\file{code/tb_exact.f90}{[90]Fortran}{Transmission and current without broadening.}
+\file{code/main.f90}{[90]Fortran}{Task selection.}
+\subsection{Build and cluster scripts}
+\file{code/build.sh}{plain}{}
+\file{code/run_hpc.sh}{plain}{}
+\subsection{Input files}
+\begin{multicols}{2}
+\infile{examples/conductivity_kg_pristine.nml}
+\infile{examples/conductivity_kg_gapped.nml}
+\infile{examples/conductivity_negf_pristine.nml}
+\infile{examples/conductivity_negf_gapped.nml}
+\infile{examples/iv_exact_pristine.nml}
+\infile{examples/iv_exact_gapped.nml}
+\infile{examples/iv_matrix_pristine.nml}
+\infile{examples/iv_matrix_gapped.nml}
+\infile{examples/doped_leads.nml}
+\infile{examples/resolved.nml}
+\infile{examples/bands.nml}
+\infile{examples/check_negf.nml}
+\infile{input_pristine.nml}
+\infile{input_gap1.0.nml}
+\end{multicols}
+\subsection{Python: running and testing the cases}
+\file{tools/run_study.py}{plain}{Runs every case and writes the tables.}
+\file{tools/check_study.py}{plain}{Tests the tables against closed forms and stored values.}
+\file{tools/check_convergence.py}{plain}{Grid refinement of the control inputs.}
+\file{tools/compare_baseline.py}{plain}{Comparison with the first control tables.}
+\subsection{Gnuplot: figures}
+\file{tools/study.gp}{plain}{}

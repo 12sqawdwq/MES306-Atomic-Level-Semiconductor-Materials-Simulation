@@ -1,6 +1,6 @@
 # MES306TC project: conductivity, transmission and I–V of gapped graphene
 
-The report is `report/report.pdf`. The Fortran source is in `code/`. Commands in the report and here start from the folder that contains `Project/`.
+The report is `report/report.pdf`; its Appendix E lists the code. The source files are in `code/` and `tools/`. Commands in the report and here start from the folder that contains `Project/`.
 
 ## Build and run
 

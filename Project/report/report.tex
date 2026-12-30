@@ -2,7 +2,7 @@
 \usepackage[hmargin=21mm,top=20mm,bottom=17mm,headheight=14pt]{geometry}
 \usepackage{amsmath,amssymb,graphicx,booktabs,microtype,fancyhdr,xcolor,array}
 \usepackage[font=small,labelfont=bf]{caption}
-\usepackage{listings}
+\usepackage{listings,multicol}
 \definecolor{paper}{HTML}{F1F4F6}
 \lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{paper},columns=fullflexible,keepspaces=true,breaklines=true,showstringspaces=false,frame=none,xleftmargin=5pt,xrightmargin=5pt,aboveskip=6pt,belowskip=6pt}
 \definecolor{ink}{HTML}{174576}
@@ -300,7 +300,7 @@ Recursive $G_{1N}$ against full inversion, $N=4$, $\eta=1$~meV, leads undoped an
 \end{tabular}\end{table}
 \topic{Range of Eq.~(\ref{eq:onset}).}As $\delta$ grows, the rising field makes the channel more transparent. Holding the channel at its threshold profile removes this effect and leaves the net result of the other corrections. At $\delta=6.5$~meV and positive bias, this reduces the ratio of interband current to the onset prediction from 1.050 to 0.839 for $N=64$ and from 1.005 to 0.902 for $N=32$. For $N=4$ to 16 the current stays within 1.1\% below Eq.~(\ref{eq:onset}) even with the field effect.
 
-\topic{Numerical settings.}KG used $750^2$ wavevectors for $\eta\ge50$~meV and $3000^2$ below. The matrix solver used 8000 values of $k_y$ for equilibrium spectra and contacts, 2000 for the currents at $\eta=1$~$\mu$eV and 800 at 25~meV. The exact solver used 80 Gauss--Legendre points in each open interval of energy and $k_y$. The bands, density of states and transport are all calculated in Fortran with OpenMP. Python runs the cases and evaluates the closed forms that test them, and Gnuplot draws the figures. \texttt{README.md} gives the commands. The KG sum and the fixed-profile NEGF current start from the examples of MES306TC Weeks~6--8. The gapped and biased leads, the doped-lead device, the recursive and broadening-free solvers and the closed-form tests were added for this project.
+\topic{Numerical settings.}KG used $750^2$ wavevectors for $\eta\ge50$~meV and $3000^2$ below. The matrix solver used 8000 values of $k_y$ for equilibrium spectra and contacts, 2000 for the currents at $\eta=1$~$\mu$eV and 800 at 25~meV. The exact solver used 80 Gauss--Legendre points in each open interval of energy and $k_y$. The bands, density of states and transport are all calculated in Fortran with OpenMP. Python runs the cases and evaluates the closed forms that test them, and Gnuplot draws the figures. \texttt{README.md} gives the commands and Appendix~\ref{sec:source} lists the code. The KG sum and the fixed-profile NEGF current start from the examples of MES306TC Weeks~6--8. The gapped and biased leads, the doped-lead device, the recursive and broadening-free solvers and the closed-form tests were added for this project.
 
 \input{laboratory}
 \begingroup\small
@@ -338,4 +338,5 @@ Recursive $G_{1N}$ against full inversion, $N=4$, $\eta=1$~meV, leads undoped an
 \bibitem{balog} R. Balog et al., Nat. Mater. \textbf{9}, 315 (2010). \doi{10.1038/nmat2710}.
 \bibitem{fluoro} R. R. Nair et al., Small \textbf{6}, 2877 (2010). \doi{10.1002/smll.201001555}.
 \end{thebibliography}\endgroup
+\input{sourcecode}
 \end{document}

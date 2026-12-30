@@ -45,7 +45,7 @@ PATH="$PWD/.venv/bin:$PATH" bash Project/code/run_hpc.sh --local
 
 It writes to a new directory in `Project/runs` and fails on any missing table, failed test or changed value. [`run_study.py`](tools/run_study.py) defines the study; [`check_study.py`](tools/check_study.py) defines the tests.
 
-`bash Project/tools/make_package.sh` builds the submission archive from the committed files. [Its README](submission/README.md) replaces this one in the archive.
+`bash Project/tools/make_package.sh` builds the submission archive from the committed files. [Its README](submission/README.md) replaces this one in the archive. `bash Project/tools/publish_code.sh` copies the code, tables and tests to the [code repository](https://github.com/12sqawdwq/MES306-Graphene-Transport-Code). Edit the code only here.
 
 ## 目录结构
 
