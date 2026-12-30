@@ -24,9 +24,9 @@ Each run prints the output files it wrote and one key value. They appear in `Pro
 | I–V | [`tb_exact.f90`](code/tb_exact.f90) | same as above | `*_exact_iv.dat`, columns 4 and 5: ramp and fixed current in µA | Fig. 7, Table 2 |
 | Tunable gap | [`tb_model.f90`](code/tb_model.f90) | `gap_delta` in any input, in eV | | Eq. 1 |
 
-Three more cases support the report. `doped_leads` gives GL/W near 4/π and a Fano factor near 1/3. `iv_matrix_pristine` and `iv_matrix_gapped` repeat the I–V with the general matrix solver. `check_negf` tests the recursive Green function against inversion of the whole device matrix.
+Four more inputs support the report. `doped_leads` gives GL/W near 4/π and a Fano factor near 1/3. `iv_matrix_pristine` and `iv_matrix_gapped` repeat the I–V with the general matrix solver. `check_negf` tests the recursive Green function against inversion of the whole device matrix; it prints its result and writes no file.
 
-The header of `main.f90` lists all task modes and their files. The program stops with an error if an input is invalid or if the energy grid does not cover the bias window. The `negf` task and the inputs `input_pristine.nml` and `input_gap1.0.nml` are finite-broadening **controls**, not the report's results.
+The header of `main.f90` lists all task modes and their files. The program stops with an error if an input is invalid or if the energy grid does not cover the bias window and band edges. The `negf` task and the inputs `input_pristine.nml` and `input_gap1.0.nml` are finite-broadening **controls**, not the report's results.
 
 To rebuild the figures and the PDF from the saved tables, run from `Project` with Gnuplot and pdfLaTeX:
 

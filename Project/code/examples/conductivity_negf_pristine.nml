@@ -1,5 +1,6 @@
 ! Report Fig. 2b: T(E) and NEGF conductivity GL/W (e^2/h) at zero bias, L = 1.70 nm.
-! The report uses 8000 ky points; 2000 here agree with it to about 0.3%.
+! The report uses 8000 ky points; 2000 here agree to about 0.3% at 1 eV
+! and within 0.001 in T everywhere, but less well in percent next to a band edge.
 &sim_params
   task_mode       = 'channel'
   out_prefix      = 'negf_pristine'

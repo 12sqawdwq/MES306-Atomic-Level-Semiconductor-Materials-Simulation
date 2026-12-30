@@ -22,7 +22,7 @@ The `data/` and `data/m2/` tables remain as finite-broadening controls. The curr
 - `negf_lead_shift` dopes both leads. `negf_ramp` selects a per-cell (`'layer'`, the control) or atom-resolved (`'atom'`) potential. `task_mode = 'channel'` writes T, GL/W and the Fano factor at bias `negf_vmax`.
 - `negf_nx_lead` and `negf_ny_cell` values other than 1 now stop the run before any output is written (#21).
 - `tb_exact.f90` solves the uniform device without broadening (`task_mode = 'exact'`). `examples/` holds commented inputs for the report's cases, for both materials.
-- Invalid or non-finite settings stop the run. So does an energy grid that does not cover the bias window, which would return a wrong current.
+- Invalid or non-finite settings stop the run. So does an energy grid that does not cover the bias window and band edges, which would return a wrong current.
 - `task_mode = 'check_negf'` compares the recursion with inversion of the whole device matrix. `negf_ramp = 'held'` freezes the channel potential at threshold in the `exact` task.
 - The self-check covers both velocity derivatives (#26). A deliberate 1% error in the y derivative makes it fail.
 

@@ -86,7 +86,10 @@ onset = new["onset"]
 near = onset[onset[:, 1] < 1.1e-5]
 check("interband current vs 5/2 law at delta = 10 ueV", ratio(near[:, 3], near[:, 7]), 1e-4)
 held = new["onset_held"]
-check("interband current with a held channel over 5/2 law at 6.5 meV", held[:, 6], 1)
+check("held-channel table, stored vs recomputed ratios",
+      np.abs(held[:, 5:7] - held[:, 2:4] / held[:, 4:5]), 1e-6)
+if not np.all((held[:, 6] > 0) & (held[:, 6] < 1) & (held[:, 6] < held[:, 5])):
+    fail("a held channel should carry less than the live one and the 5/2 law")
 
 # Transmission through closed channels is residual broadening and round-off.
 if NEW != DATA / "study":

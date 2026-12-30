@@ -339,17 +339,20 @@ contains
   end subroutine run_negf_transport
 
   subroutine require_current_window(cfg)
-    ! The Landauer integral needs the whole bias window and its thermal tails.
-    ! A narrower grid would return a plausible but wrong current.
+    ! The Landauer integral needs the bias window, the band edges of both leads
+    ! (which move by V/2 in the ramp) and the thermal tails beyond them. Below
+    ! threshold those tails carry the whole current of a gapped device. A narrower
+    ! grid would return a plausible but wrong current.
     type(sim_config_t), intent(in) :: cfg
     real(dp), parameter :: TAIL_KT = 10.0_dp
     real(dp) :: reach
 
     if (cfg%negf_ne < 2) error stop 'Currents need at least two energies'
-    reach = 0.5_dp * max(abs(cfg%negf_vmin), abs(cfg%negf_vmax)) + TAIL_KT * KB_EV * cfg%temp_k
+    reach = 0.5_dp * (max(abs(cfg%negf_vmin), abs(cfg%negf_vmax)) + abs(cfg%gap_delta)) &
+            + TAIL_KT * KB_EV * cfg%temp_k
     if (cfg%negf_emin > -reach .or. cfg%negf_emax < reach) then
       print '(A,F8.4,A)', 'Error: the current integral needs energies from -E to E with E = ', reach, ' eV or more'
-      error stop 'negf_emin and negf_emax do not cover the bias window'
+      error stop 'negf_emin and negf_emax do not cover the bias window and band edges'
     end if
   end subroutine require_current_window
 
