@@ -1,12 +1,8 @@
-\clearpage
 \begingroup
 \captionsetup{hypcap=false}
-\lstset{basicstyle=\ttfamily\small}
-\fontsize{12}{15.7}\selectfont
-\setlength{\parskip}{4pt}
-\newcommand{\experiment}[1]{\clearpage\subsection{#1}}
-\newcommand{\plate}[3]{\par\medskip\noindent\begin{minipage}{\linewidth}\centering\includegraphics[width=\linewidth]{../figures/study/fig#1.pdf}\captionof{figure}{#2}\label{#3}\end{minipage}\par\medskip}
-\newcommand{\source}[3]{\lstinputlisting[firstline=#2,lastline=#3]{../code/#1}}
+\newcommand{\experiment}[1]{\subsection{#1}}
+\newcommand{\plate}[3]{\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{../figures/study/fig#1.pdf}\caption{#2}\label{#3}\end{figure}}
+\newcommand{\source}[3]{\par\noindent\begin{minipage}{\linewidth}\lstinputlisting[firstline=#2,lastline=#3]{../code/#1}\end{minipage}\par}
 \section{Laboratory record: from a clean build to a current}
 \label{sec:lab}
 \subsection{Build the two solvers and check a device}
@@ -22,7 +18,7 @@ OMP_NUM_THREADS=1 ./tb_transport examples/iv_exact_gapped.nml
 
 The default build uses the internal matrix inverse. The cluster build selects LAPACK at compile time and links BLAS. This choice changes how the inverse is evaluated, not which inverse is requested. OpenMP divides the work over independent wavevectors in KG or independent energies in matrix NEGF. Reductions add floating-point numbers in an order that can change with thread count. Agreement to printed precision is useful; identical last bits are not a physical criterion.
 
-\topic{Reading the first check.}The largest transmission is near unity, so the comparison includes an open mode. The difference shown is an absolute difference in dimensionless probability. A successful comparison here does not establish that a chosen contact model is realistic. It asks a narrower question: given the same leads, onsite potentials and hopping blocks, does the recursion return the same end-to-end propagation as the full inverse?
+\topic{Reading the first check.}The largest transmission is near unity, so the comparison includes an open mode. The difference shown is the absolute difference in transmission probability between the recursion and the full inverse.
 
 \captionof{table}{Which input produces which output? All paths start in \texttt{code/examples}.}
 \begingroup\centering\small
@@ -37,9 +33,7 @@ Example stem & Task & Inspect first \\\midrule
 \experiment{Read one input before plotting its output}
 \noindent The following is the complete gapped-device exact input used in the terminal record. The pristine example changes the mass splitting and the prefix. Read the settings in groups: device, reservoir temperature, bias sweep and display-energy grid.
 \source{examples/iv_exact_gapped.nml}{1}{16}
-\topic{Two independent grids.}The program loops over the voltages between \texttt{negf\_vmin} and \texttt{negf\_vmax}. At each voltage it integrates over energy and transverse momentum to obtain one row of the current file. After that loop it writes a spectrum at the final voltage. Here \texttt{negf\_ne} controls the number of energies written to that spectrum. Changing it does not refine the internal quadrature of the exact current. For the general matrix solver, in contrast, the energy grid is also the trapezoidal integration grid. The same parameter name has different consequences in the two tasks.
-
-\topic{Which column goes into Fig.~\ref{fig:iv}?}The exact current file begins with voltage. The next two columns separate the interband and intraband contributions of the ramp. Their signed sum is the fourth column. The fifth column is a separate integral using equilibrium transmission and biased occupations. Adding that column to the fourth would count two different experiments as one. The last column is the asymptotic interband law; outside its range it is not a substitute for the integral.
+\topic{Two independent grids.}In the exact task, \texttt{negf\_ne} sets the number of energies in the final spectrum. The current has its own quadrature at each voltage. In the matrix task, the same setting also controls the trapezoidal integration grid. Only there does increasing it refine the current integral.
 
 \topic{One row by hand.}At 1.5~V in the 1~eV device, the interband contribution is about $0.603\uA$ and the intraband term is below $10^{-9}\uA$. The sum rounds to the interband result. At 0.5~V the interband column is exactly zero, so the intraband term accounts for all the ramp current. Table~\ref{tab:iv} gives both totals. To see the two contributions separately, read the same rows in the output file:
 \begin{lstlisting}
@@ -58,31 +52,26 @@ Input & Direct effect & Does not set \\\midrule
 \experiment{Trace a conductivity number to its solver}
 \noindent\includegraphics[width=\linewidth]{../figures/study/channel-run.png}
 \captionof*{figure}{KG, uniform-channel and doped-contact runs. The last command prints the column headings and the first row of the doped-contact file.}
-\topic{KG example.}The midpoint of the symmetric energy grid is the neutrality point. The two entries on that output line are $xx$ and $yy$, not pristine and gapped. For this lattice the directions agree; the comparison between materials requires a second input. The file also gives the conductivity in siemens. Mixing its SI and $e^2/h$ columns would introduce a unit-conversion error much larger than any gap effect.
+At neutrality, the KG run prints equal $xx$ and $yy$ components for the same sheet. In the uniform channel, dividing $GL/W$ in sheet units by $T$ recovers $2L/W$, including spin. Doping the leads supplies propagating states at the same energy. Their transmission probabilities set both the conductance and the Fano factor in Fig.~\ref{fig:noise}. The short channel example samples 2000 transverse points; the spectra in Fig.~\ref{fig:cond}b use 8000 to resolve the last open modes near each band edge.
 
-\topic{Uniform-channel example.}The two entries here are $T$ and $GL/W$, both from the same calculation. $T$ is dimensionless and does not include a factor of two for spin. Dividing column three of the output file by column two gives $2L/W$ in the chosen sheet units. A small nonzero result in the gap is expected when the matrix inverse retains $i\eta$; compare it with the zero of the open-mode count before interpreting it.
-
-\topic{Doped-contact example.}A single-energy run is sufficient for the neutrality test. It has no finite-bias energy integral to sample. The last column is the Fano factor, which depends on the second moment of the mode transmissions. It cannot be reconstructed by inserting the mean $T$ into $1-T$. In particular, a modest mean can arise from a few highly transmitting modes in a large transverse zone.
-
-\topic{From an example to a production plot.}The short inputs show how to run each calculation. They need not use the final transverse grid. To reproduce a figure, use the settings written by \path{tools/run_study.py} and compare its table with \path{data/study}. This distinction matters near a band edge: moving a transverse grid point across the last open channel changes a small value by a large percentage while barely changing an integrated current.
-
-\clearpage\section{From the honeycomb lattice to transport channels}
+\section{From the honeycomb lattice to transport channels}
 \subsection{The full band path and a count of states}
 Writing a Bloch sum on the two sublattices gives two amplitudes per wavevector. Choose the first A--B bond as phase origin. For reciprocal fractions $(x,y)$ the remaining bond phases are $2\pi x$ and $-2\pi y$, so that $|f|=|1+e^{2\pi ix}+e^{-2\pi iy}|$. An overall phase has disappeared. It changes the basis of the off-diagonal element but cannot change either eigenvalue. The characteristic polynomial is $E^2-m^2-t^2|f|^2$.
-\plate{8}{Left: both bands along straight reciprocal-space segments; horizontal distance uses the reciprocal-lattice metric. Right: a histogram over the entire primitive reciprocal cell, not over the line path. Blue denotes pristine graphene and dashed red a 1 eV gap.}{fig:bands}
+\plate{9}{\textbf{a}, Pristine bands along straight segments in reciprocal space. \textbf{b}, Signed distance from $K$ along $M$--$K$--$\Gamma$ for three gaps. \textbf{c}, Pristine density of states over the full primitive reciprocal cell. \textbf{d}, The low-energy bins for the three gaps in \textbf{b}. Each step spans 0.05 eV.}{fig:valley}
 At $\Gamma$ all three bonds add in phase. At $M$ their sum has unit magnitude. At $K$ they cancel. Thus the pristine positive energies at these points are $3|t|$, $|t|$ and zero. The gap changes the last value to $m$ and the negative energy to $-m$. At the zone centre the same onsite term gives only a correction of order $m^2/|t|$. This explains why the bands almost coincide on much of the path even with a gap large enough to see clearly near $K$.
 
 The density of states (DOS) counts both bands and spins in each energy bin, divided by the number of sampled primitive cells in reciprocal space and by bin width. Its energy integral is four states per primitive cell. The sharp pair of DOS peaks corresponds to saddle points near $M$: many nearby momenta have almost the same energy. Sampling only the plotted band path would assign the wrong weights to these states. The DOS is a sheet property; it does not ask whether a state can reach a drain.
 
-\captionof{table}{Positive branch in eV from \texttt{bands.dat}. The negative branch has the opposite sign. Coordinates are fractions of the primitive reciprocal vectors.}
+\begin{table}[htbp]
+\caption{Positive branch in eV from \texttt{bands.dat}. The negative branch has the opposite sign. Coordinates are fractions of the primitive reciprocal vectors.}
 \begin{center}\small\begin{tabular}{@{}lrrrr@{}}\toprule
 Point & $(x,y)$ & Pristine & $\Delta=0.4$ eV & $\Delta=1$ eV\\\midrule
 $\Gamma$ & $(0,0)$ & 8.100 & 8.102 & 8.115\\
 $M$ & $(1/2,0)$ & 2.700 & 2.707 & 2.746\\
 $K$ & $(1/3,1/3)$ & 0.000 & 0.200 & 0.500\\\bottomrule
 \end{tabular}\end{center}
+\end{table}
 \experiment{What changes within a few tenths of an eV of the valley?}
-\plate{9}{Left: signed distance along $M$--$K$--$\Gamma$, zero at $K$. Right: the same DOS histogram near the gap. The bins are 0.05 eV wide; the steps are counting bins, not discrete energy levels of a finite flake.}{fig:valley}
 Set $\mathbf k=\mathbf K+\mathbf q$ in the sum over bonds. The constant term vanishes. The leading term is $i\sum_j e^{i\mathbf K\cdot\boldsymbol\delta_j}\,\mathbf q\cdot\boldsymbol\delta_j$. Its magnitude is $\sqrt3 a|\mathbf q|/2$, independent of direction to this order. A choice of phase and axes brings the low-energy Hamiltonian to $\hbar v(q_x\sigma_x+q_y\sigma_y)+m\sigma_z$ in one valley. The second valley has the opposite winding and the same energy spectrum.
 
 For $m=0$, $E_+$ grows linearly with distance from $K$. For $m>0$ the expansion instead starts as $E_+=m+(\hbar v q)^2/(2m)+\cdots$. The group velocity goes to zero at the edge even though the DOS there jumps. To see this, the number of positive-band states per area between $m$ and $E$ is $4\pi q^2/(2\pi)^2$; the four here counts spin and valley. Differentiating gives
@@ -112,7 +101,8 @@ Inside a gap the shell argument fails: there is no Fermi contour to average over
 \]
 This is the mass dependence in Eq.~(\ref{eq:neutral}). At fixed nonzero $m$, narrowing the Lorentzian removes the neutral conductivity. At $m=0$, narrowing it increases its height but shrinks the region of momenta that contributes. The compensation leaves a finite value only if the integration resolves that region. A mesh adequate for a broad Lorentzian need not be adequate for a narrow one. The study therefore increases the mesh as it decreases $\eta$, and checks the neutral value against the continuum result as well as checking convergence on the lattice.
 
-\captionof{table}{Neutral KG in $\eh$ from \texttt{kg\_neutrality.dat}. The continuum column uses Eq.~(\ref{eq:neutral}) with $m=0.5$ eV, not a fit to the lattice.}
+\begin{table}[htbp]
+\caption{Neutral KG in $\eh$ from \texttt{kg\_neutrality.dat}. The continuum column uses Eq.~(\ref{eq:neutral}) with $m=0.5$ eV.}
 \begin{center}\small\begin{tabular}{@{}rrrrr@{}}\toprule
 $\eta$ (meV) & Mesh per axis & Pristine & Gapped & Gapped continuum\\\midrule
 100 & 750 & 1.275482 & 0.049896 & 0.048971\\
@@ -120,7 +110,9 @@ $\eta$ (meV) & Mesh per axis & Pristine & Gapped & Gapped continuum\\\midrule
 25 & 3000 & 1.273447 & 0.003234 & 0.003175\\
 12.5 & 3000 & 1.273304 & 0.000810 & 0.000795\\\bottomrule
 \end{tabular}\end{center}
-\clearpage\section{Embedding the leads and solving the finite device}
+\end{table}
+At 25 and 12.5 meV the mesh is identical. Halving the width takes the gapped lattice result from 0.003234 to 0.000810, almost exactly a factor of four. In both rows the lattice result remains about 1.9\% above the continuum value. The quadratic scaling is more accurate than the continuum prefactor.
+\section{Embedding the leads and solving the finite device}
 \subsection{Why a surface Green function replaces the whole lead}
 \label{sec:surface}
 In \path{tb_negf.f90}, follow the first iteration with \texttt{alpha} equal to the outward hopping $v$ and \texttt{beta} equal to $v^\dagger$. Moving into the opposite electrode exchanges these two starting values. The matrix \texttt{inv\_m} describes a bulk slice before it is eliminated. The two round trips \texttt{t1} and \texttt{t2} visit opposite neighbours. Only the first neighbour exists at the exposed surface.
@@ -141,9 +133,9 @@ In the normal path the inversions remain four by four. The number of inversions 
 \plate{11}{Uniform device at $E=1$ eV and zero bias. Filled markers: matrix NEGF at 1 $\mu$eV. Open markers: the same input at 25 meV. The left panel plots transmission before multiplying by geometry; the right uses precisely the same rows of \texttt{length.dat}.}{fig:lengthlab}
 For a uniform, perfectly matched chain the open modes experience no interface reflection. Adding a cell changes a propagating amplitude by a phase of unit modulus. It changes neither the set of allowed transverse momenta nor the flux in each open mode. Consequently $T$, and therefore $G$, should be constant with length in the coherent limit. In a genuinely Ohmic sheet it would be $GL/W$ that was constant. Testing both quantities on the same geometry distinguishes these interpretations without any fitted mean free path.
 
-For example, in the gapped device at four cells, $T=0.2385$ at small $\eta$. Multiplying by $2\sqrt3 N$ gives $3.30$ in sheet units. At sixteen cells the corresponding $T$ is still $0.2385$ to this precision and the sheet value is $13.2$. The finite length has not restored a conducting band inside the gap: this comparison was made above the gap, where lead channels already exist. At exact neutrality the matched gapped leads have no such channels at all.
+In the gapped device at four cells, $T=0.2385$ at $\eta=1~\mu$eV. Multiplying by $2\sqrt3 N$ gives $3.30$ in sheet units. At sixteen cells $T$ is still $0.2385$ to this precision and the sheet value is $13.2$. At $E=1$ eV both lengths support the same open modes. At neutrality the matched gapped leads have none.
 
-A finite imaginary energy changes the phase argument. To leading order, $k_x(E+i\eta)\simeq k_x(E)+i\eta/(\hbar v_x)$ for a right-moving mode. Squaring its amplitude gives the attenuation factor $\exp[-2\eta L/(\hbar v_x)]$. Different modes have different velocities along the channel. A single exponential fitted to their mean therefore need not have one decay length, even though every site has exactly the same $\eta$. Treating the falling open-marker curves as a measurement of a material scattering length would mistake a property of the inverse for a property of the sample.
+A finite imaginary energy changes the phase argument. To leading order, $k_x(E+i\eta)\simeq k_x(E)+i\eta/(\hbar v_x)$ for a right-moving mode. Squaring its amplitude gives the attenuation factor $\exp[-2\eta L/(\hbar v_x)]$. The attenuation length $\hbar v_x/(2\eta)$ varies with the chosen width and the velocity of each mode. Averaging over velocities therefore gives a sum of exponentials with different decay lengths.
 
 \experiment{Resolve transmission before averaging over momentum}
 \plate{12}{Matrix transmission at $E=0$, $V=1.5$ V, four cells, atomic ramp and $\eta=1$ $\mu$eV. Right: enlarged neighbourhood of one valley. These are probabilities of individual transverse modes. Their mean, not their maximum, is the transmission per period.}{fig:resolved}
@@ -161,18 +153,20 @@ At zero energy a neutral pristine channel has no propagating Fermi circle. Doped
 
 To see the shot-noise result, change variables to $s=qL$ in both moments. The needed integrals are $\int_0^\infty\sech^2s\,ds=1$ and $\int_0^\infty\sech^4s\,ds=2/3$, the second obtained by setting $u=\tanh s$. Hence $F=1-(2/3)/1=1/3$. The distribution mixes modes near perfect transmission with many weak ones. Replacing each mode probability by the same mean before computing noise would destroy the result.
 
-For a finite mass, $q^2$ in the decay exponent is replaced by $q^2+(m/\hbar v)^2$. Even the slowest-decaying mode now has a finite inverse decay length. At large $L$ every appreciable contribution has $T_q\ll1$, and $\sum T_q^2/\sum T_q$ becomes small. The gapped curves accordingly approach $F=1$ while their conductance falls. A plotted value rounding to one means rare transmission events, not a large current. At strictly zero transmitted current the ratio defining $F$ would be undefined. The channel output reserves a sentinel for that case, rather than interpreting it as noiseless transmission.
+For a finite mass, $q^2$ in the decay exponent is replaced by $q^2+(m/\hbar v)^2$. Even the slowest-decaying mode now has a finite inverse decay length. At large $L$ every appreciable contribution has $T_q\ll1$, and $\sum T_q^2/\sum T_q$ becomes small. The gapped curves accordingly approach $F=1$ while their conductance falls.
 
-\captionof{table}{Two cuts through \texttt{contacts.dat} at a lead shift of $-1$ eV. Conductivity is in $\eh$. The 0.2 eV row is an intermediate check between plotted curves.}
+\begin{table}[htbp]
+\caption{Two cuts through \texttt{contacts.dat} at a lead shift of $-1$ eV. Conductivity is in $\eh$. The 0.2 eV row is an intermediate check between plotted curves.}
 \begin{center}\small\begin{tabular}{@{}rrrrr@{}}\toprule
-Gap (eV)& $GL/W$, 4 cells & $F$, 4 cells & $GL/W$, 32 cells & $F$, 32 cells\\\midrule
-0 & 1.178 & 0.313 & 1.257 & 0.335\\
-0.1 & 1.154 & 0.328 & 0.460 & 0.790\\
-0.2 & 1.086 & 0.370 & 0.0634 & 0.977\\
-0.4 & 0.856 & 0.511 & $7.48\times10^{-4}$ & 0.9998\\
-1 & 0.196 & 0.895 & $6.78\times10^{-10}$ & 1.0000\\\bottomrule
+Gap (eV)& $GL/W$, 4 cells & $F$, 4 cells & $GL/W$, 16 cells & $F$, 16 cells\\\midrule
+0 & 1.178 & 0.313 & 1.254 & 0.334\\
+0.1 & 1.154 & 0.328 & 0.942 & 0.521\\
+0.2 & 1.086 & 0.370 & 0.456 & 0.791\\
+0.4 & 0.856 & 0.511 & 0.0612 & 0.977\\
+1 & 0.196 & 0.895 & $6.27\times10^{-5}$ & 0.99998\\\bottomrule
 \end{tabular}\end{center}
-\clearpage\section{Finite-bias experiments}
+\end{table}
+\section{Finite-bias experiments}
 \subsection{Identify the integration windows before computing a current}
 \label{sec:windows}
 The matrix solver builds a spectrum on a regular grid at each bias. The following lines in \path{tb_negf.f90} perform the final quadrature. In this routine energies and electrochemical potentials are in eV, so the numerical separation of the two chemical potentials is the voltage in volts.
@@ -180,20 +174,23 @@ The matrix solver builds a spectrum on a regular grid at each bias. The followin
 The endpoints have half the interior weight. For the fixed profile the same transmission array can be reused at every bias. For the ramp the array has to be rebuilt. At $V=0$ the two Fermi functions are equal at every grid point, so a finite current there would indicate an error before any comparison with theory.
 
 In the real-energy solver, $E$ and $k_y$ must belong to the bands of both leads. Put $U=e|V|/2$. For positive bias, the left valence band ends at $U-m$ and the right conduction band starts at $-U+m$. Their overlap gives the first row below. The two other rows follow by requiring both leads to be on the same side of their gap.
-\captionof{table}{Energy domains of the atomic ramp. The transverse-mode test further restricts each domain. The last column gives the intervals for $\Delta=1$ eV and 1.5 V.}
+\begin{table}[htbp]
+\caption{Energy domains of the atomic ramp. The transverse-mode test further restricts each domain. The last column gives the intervals for $\Delta=1$ eV and 1.5 V.}
 \begin{center}\small\begin{tabular}{@{}lll@{}}\toprule
 Lead bands & Energy condition & Example (eV)\\\midrule
 Valence to conduction & $|E|<U-m$, only if $U>m$ & $-0.25<E<0.25$\\
 Conduction to conduction & $E>U+m$ & $E>1.25$\\
 Valence to valence & $E<-U-m$ & $E<-1.25$\\\bottomrule
 \end{tabular}\end{center}
+\end{table}
 \source{tb_exact.f90}{107}{118}
 Here \texttt{q\_l} and \texttt{q\_r} become energy scales after the square root. The bounds are on the alternating bond $b$, not on energy. The cosine decreases across the half-zone, so the larger bound produces the smaller angle. The early returns implement absent lead modes exactly. The remaining interval contracts continuously when either lead approaches its band edge.
 
 \experiment{Vary temperature while keeping the potential fixed}
 \plate{14}{Four-cell device at 0.5 V with the atomic ramp and no numerical broadening. Interband current is plotted in $\mu$A, intraband current in nA. Each calculation changes the Fermi occupations at fixed hopping, gap and voltage.}{fig:thermal}
-The current above the overlap threshold can change little with temperature even when each component changes. Broadening the Fermi edge reduces the occupation difference inside the interband interval. At the same time it increases the contribution outside the two lead gaps. The two effects have opposite signs. On a single vertical scale the smaller component would be hard to see.
-\captionof{table}{Selected rows of \texttt{thermal.dat} at 0.5 V. All three current columns here are in $\mu$A, so the first two add to the third before rounding.}
+Broadening the Fermi edge reduces the occupation difference inside the interband interval and increases the contribution outside the two lead gaps. In pristine graphene, warming from 100 to 300 K lowers the interband current by 17.1 nA and raises the intraband current by 18.1 nA. The total rises by just 1.0 nA.
+\begin{table}[htbp]
+\caption{Selected rows of \texttt{thermal.dat} at 0.5 V. All three current columns here are in $\mu$A, so the first two add to the third before rounding.}
 \begin{center}\small\begin{tabular}{@{}rrrrr@{}}\toprule
 Gap (eV)&Temperature (K)&Interband&Intraband&Ramp total\\\midrule
 0 & 100 & 0.98536 & 0.002230 & 0.98759\\
@@ -201,16 +198,20 @@ Gap (eV)&Temperature (K)&Interband&Intraband&Ramp total\\\midrule
 0.1 & 100 & 0.80291 & 0.000019 & 0.80293\\
 0.1 & 300 & 0.79778 & 0.006178 & 0.80395\\\bottomrule
 \end{tabular}\end{center}
-\noindent\includegraphics[width=.91\linewidth]{../figures/study/temperature-run.png}
+\end{table}
+\noindent\begin{minipage}{\linewidth}
+\includegraphics[width=.91\linewidth]{../figures/study/temperature-run.png}
 \captionof*{figure}{Run record. Redirect the first substitution to \texttt{small.nml} and the second to \texttt{cold.nml}. The two \texttt{awk} commands read the 0.5 V row before the next run replaces the file. The solver itself prints the final bias.}
+\end{minipage}
 
 \experiment{Diagnose the apparent subgap leakage}
 \plate{15}{Left: the gapped atomic ramp below threshold. Right: the per-cell control above threshold, holding the grid at 2000 transverse points and 401 energies. Each panel varies only the imaginary energy within each series.}{fig:leakage}
-\topic{Observation.}A coarse calculation with a common 25 meV broadening gave a nonzero in-gap spectrum. Repeating it at a finer grid stabilised the integral. That test established convergence to the broadened model. The more discriminating test was to hold the grid fixed and change the width itself. At 0.75 V the gapped current followed the width over several decades. The real-energy solver instead found zero interband current throughout this voltage range.
+\topic{Two separate tests.}With $\eta=25$ meV and a per-cell ramp, doubling the transverse sampling or halving the energy step changed the gapped currents at the common test voltages by less than $1.5\times10^{-7}\uA$. Yet the same control gave $0.026\uA$ at 0.75 V. Grid refinement cannot expose a spurious contribution set by $\eta$. Figure~\ref{fig:leakage}a uses the atomic ramp at 0.75 V and holds the grid at $2000\times401$ while reducing $\eta$ from 100 $\mu$eV to 1 neV. The current initially falls in proportion to $\eta$. At this bias the real-energy solver gives zero interband current.
 
-\topic{Why the slope changes.}Where one lead is inside its gap and the other propagates, one lead spectral weight is proportional to $\eta$. Where both leads are in their gaps, the product is quadratic in $\eta$. Away from resonances the remaining Green function factors vary smoothly. At finite temperature the intraband contribution survives as $\eta$ falls. This explains why extrapolating a straight line from the upper part of the left panel misses the lowest point.
+\topic{Why the slope changes.}Where one lead is inside its gap and the other propagates, one lead spectral weight is proportional to $\eta$. Where both leads are in their gaps, the product is quadratic in $\eta$. Away from resonances the remaining Green function factors vary smoothly. At 1 neV the current exceeds a proportional extrapolation from 100 $\mu$eV by $4.2\times10^{-10}\uA$, close to the intraband current at $\eta=0$.
 
-\captionof{table}{Per-cell ramp at 1.5 V, $\Delta=1$ eV. Columns from \texttt{broadening\_1500mV.dat} isolate how the spectral shape changes even when the current appears stable.}
+\begin{table}[htbp]
+\caption{Per-cell ramp at 1.5 V, $\Delta=1$ eV. Columns from \texttt{broadening\_1500mV.dat} isolate how the spectral shape changes even when the current appears stable.}
 \begin{center}\small\begin{tabular}{@{}rrrrr@{}}\toprule
 $\eta$ (meV)&$T(0)$&$T(0.75\,\mathrm{eV})$&Ramp ($\mu$A)&Fixed ($\mu$A)\\\midrule
 25 & 0.02444 & 0.003056 & 0.8718 & 2.739\\
@@ -218,7 +219,8 @@ $\eta$ (meV)&$T(0)$&$T(0.75\,\mathrm{eV})$&Ramp ($\mu$A)&Fixed ($\mu$A)\\\midrul
 1 & 0.02885 & 0.000140 & 0.7468 & 3.779\\
 0.001 & 0.02906 & $1.41\times10^{-7}$ & 0.7402 & 3.833\\\bottomrule
 \end{tabular}\end{center}
-The midgap peak grows as spurious weight at the lead neutrality point disappears. These opposite changes are visible in the two transmission columns. The atomic ramp in Table~\ref{tab:pairs} gives a different answer even as $\eta$ tends to zero. The next experiment changes the profile directly.
+\end{table}
+Midgap transmission grows as spurious weight at the lead neutrality point disappears. At 1.5 V the per-cell ramp gives $0.7402\uA$ at $\eta=1~\mu$eV, compared with $0.603\uA$ for the atomic ramp at $\eta=0$ (Table~\ref{tab:pairs}).
 
 \experiment{Separate the effect of a field from that of a contact}
 \plate{16}{Left: reversing bias in a four-cell device with a 1 eV gap. The dotted line marks equal transmission. Right: at 6.5 meV above threshold the electrode bands move in both runs. Only the live ramp also changes inside the channel. Ratios use the same leading term for each length.}{fig:profiles}
@@ -229,7 +231,7 @@ For a linear potential, the local longitudinal momentum is imaginary wherever $|
 \]
 The exponential of the negative action gives the Landau--Zener probability for the long linear junction. Integrating its Gaussian dependence on $q$ with the two-valley measure $W\,dq/\pi$ yields Eq.~(\ref{eq:lz}). The approximation requires room for both turning points and their matching regions inside the ramp.
 \source{tb_negf.f90}{215}{223}
-In the staircase model all four sites receive the value at the cell centre. The atomic coordinates instead put the two A sites, on average, to the left of the two B sites. The omitted slope within a cell thus shifts the average A and B energies in opposite directions. The polarity ratio crosses unity when the discretisation changes. The second panel tests a different effect: freezing the interior removes the extra transparency that a slightly larger field produces in a long channel.
+As the bias magnitude increases, the polarity ratio rises for the staircase but falls for the atomic ramp. The staircase assigns all four sites the value at the cell centre. The two A sites lie, on average, to the left of the two B sites, so omitting the slope inside the cell shifts the two sublattice energies in opposite directions. This error grows with the field. In the second panel, freezing the interior removes the extra transparency that a slightly larger field produces in a long channel.
 
 \experiment{Recover the onset power from the shrinking overlap}
 \plate{17}{Positive bias, 1 eV gap. Left: divide the interband current by the leading law before judging agreement; the vertical scale resolves departures from unity. Right: above the horizontal line the intraband term exceeds the interband signal.}{fig:threshold}
@@ -239,16 +241,18 @@ The exponent can be checked without fitting a slope. Let $r=b-|t|$, $\delta=eV-2
  =\frac{\pi(m\delta)^{5/2}}{4m}\int_{-1}^{1}(1-u^2)^2\,du
  =\frac{4\pi}{15}m^{3/2}\delta^{5/2}.
 \]
-The lead phase space fixes this power for a smooth, nonzero threshold determinant. Its coefficient depends on how the end sites terminate the alternating chain. The known dimensional dependence of the threshold law is discussed in Ref.~\cite{gies}. The comparison here uses the calculated coefficient separately for each length and polarity.
+For a smooth, nonzero threshold determinant, this phase-space integral gives the two-dimensional exponent in Section~3.5. The corresponding three-dimensional problem has one more transverse momentum to integrate over \cite{gies}. The termination of the alternating chain enters the coefficient through the determinant for each length and polarity.
 
-\topic{How to check the plot.}Read \texttt{onset.dat} at fixed cell count and positive voltage. Divide column four by eight for the left panel and column five by four for the right. Using the total in column six would change the inferred power near the threshold because the intraband term remains finite. With increasing length the two tests separate: the leading law can describe the interband term well at an excess bias where that term is still buried beneath the intraband signal. The field comparison in Fig.~\ref{fig:profiles} explains why the longest channel leaves the narrow band around unity first.
+\topic{How to check the plot.}Select the positive voltages in \texttt{onset.dat}. For each row, divide the interband current (column 4) by the onset prediction (column 8) for the left panel, and the intraband current (column 5) by the interband current (column 4) for the right. For 32 cells at 12.5 mV above threshold the ratios are 1.010 and 7.77. The onset law predicts the interband current to about 1\% here, yet the intraband current still dominates the total. The field comparison in Fig.~\ref{fig:profiles} explains why the longest channel leaves the narrow band around unity first.
 
-\clearpage\section{Validation and fault isolation}
+\section{Validation and fault isolation}
 \subsection{Refine one grid at a time}
 \label{sec:grid}
 \plate{18}{Signed difference between matrix and real-energy ramp currents at each sampled voltage. The key gives transverse points $\times$ energy points. Both panels use four cells, the atomic ramp and 300 K. The matrix width is 1 $\mu$eV. Lines connect the tested biases.}{fig:grid}
-The initial checkpoint is a matched device, not a matched algorithm. The matrix solver samples the entire transverse zone and a uniform energy grid. The real-energy solver restricts both variables to open intervals and uses Gauss--Legendre nodes after a sine change of variable. With $x=\sin(\pi s/2)$, the weight acquires $(\pi/2)\cos(\pi s/2)$. This concentrates points near the square-root edges where a regular grid most easily misses the overlap.
-\captionof{table}{Ramp currents in $\mu$A at 1.5 V. Read down each column to separate changes in transverse and energy sampling. Extra digits expose numerical differences.}
+Both solvers use the same four-cell device and atomic ramp. The matrix solver samples the entire transverse zone and a uniform energy grid. The real-energy solver restricts both variables to open intervals and uses Gauss--Legendre nodes after a sine change of variable. With $x=\sin(\pi s/2)$, the weight acquires $(\pi/2)\cos(\pi s/2)$. This concentrates points near the square-root edges where a regular grid most easily misses the overlap.
+
+\begin{table}[htbp]
+\caption{Ramp currents in $\mu$A at 1.5 V. Read down each column to separate changes in transverse and energy sampling. Extra digits expose numerical differences.}\label{tab:refinement}
 \begin{center}\small\begin{tabular}{@{}lrr@{}}\toprule
 Solver and grid & Pristine & 1 eV gap\\\midrule
 Matrix, $2000\times401$ & 7.752060 & 0.603210\\
@@ -256,15 +260,31 @@ Matrix, $4000\times401$ & 7.752033 & 0.603188\\
 Matrix, $2000\times801$ & 7.752383 & 0.603410\\
 Real energy, open intervals & 7.752103 & 0.603463\\\bottomrule
 \end{tabular}\end{center}
-Halving the energy step improves the gapped current here, whereas doubling the transverse mesh moves it slightly farther from the reference. The pristine residual even changes sign. A refinement is a sensitivity test; it need not give a monotone sequence when a band edge moves between grid points. The final independent check integrates each stored 1.5 and 2 V spectrum with the Fermi difference and compares it with the corresponding current file. This tests the voltage selection and units separately from the matrix inversion.
+\end{table}
+The absolute currents in Table~\ref{tab:refinement} put the errors in Fig.~\ref{fig:grid} in perspective. The coarsest grid misses each current by less than 0.3 nA, but the relative errors are about 0.00055\% for pristine graphene and 0.042\% for the gapped sheet. Halving the energy step improves the gapped current, whereas doubling the transverse mesh moves it slightly farther from the reference. The pristine residual even changes sign as band edges move between grid points. A separate check integrates the stored 1.5 and 2 V spectra with the Fermi difference and compares each result with the current file. This tests voltage selection and units independently of the matrix inversion.
 
 \experiment{Catch a truncated energy window and verify the rerun}
-The fixed spectrum and the moving bands require different energy coverage. To reproduce a rejected input, make a copy of the supplied matrix example with just the energy limits narrowed. Redirection in the command below keeps the original namelist intact.
+At 0.1 V the old energy check accepted $\pm0.32$ eV for a four-cell device with a 1 eV gap. The calculation finished normally and returned $1.51\times10^{-13}\uA$. Widening the window to $\pm1$ eV at the same 1 meV spacing raised the current to $4.89\times10^{-10}\uA$, in agreement with the real-energy result. Both runs used 800 transverse points, an atomic ramp, $\eta=1~\mu$eV and 300 K. The narrower grid missed both intraband intervals, which start at $|E|=0.55$ eV. Integrating just the central 641 rows of \texttt{window.dat} reproduces the old result.
+
+\begin{figure}[htbp]
+\centering\includegraphics[width=\linewidth]{../figures/study/fig19.pdf}
+\caption{The missed current at 0.1 V. The shaded interval covers the entire old grid. \textbf{a}, Transmission starts to rise outside the shaded interval. \textbf{b}, Multiplying by the difference in Fermi occupations concentrates the current near the two outer band edges.}\label{fig:window}
+\end{figure}
+\noindent\begin{minipage}{\linewidth}
+\includegraphics[width=\linewidth]{../figures/study/history-run.png}
+\captionof*{figure}{Replay with the earlier Fortran build. Both files use \texttt{iv\_matrix\_gapped.nml} with one bias at 0.1 V. The terminal shows the limits and number of points before each run.}
+\end{minipage}
+
+The old check extended the bias window by ten thermal energies on each side. That locates the tails of the occupation difference, but the largest occupation difference occurs where the gapped device has almost no transmission. The current comes from the small product near each outer edge (Fig.~\ref{fig:window}). A useful integration window must cover the edges before adding the thermal margin.
+
+To test the corrected check on the supplied sweep up to 2 V, narrow only its energy limits:
 \begin{lstlisting}
 sed '/negf_em/s/2\.0d0/0.8d0/' examples/iv_matrix_gapped.nml > narrow.nml
 \end{lstlisting}
-\noindent\includegraphics[width=\linewidth]{../figures/study/window-run.png}
+\noindent\begin{minipage}{\linewidth}
+\includegraphics[width=\linewidth]{../figures/study/window-run.png}
 \captionof*{figure}{Negative test. The bias limit is unchanged. The diagnostic gives the minimum energy reach, including the outer band edges and the thermal margin.}
+\end{minipage}
 \source{tb_negf.f90}{350}{356}
 The guard uses the largest magnitude of the two end voltages. The outer edge is displaced by half that bias plus half the gap. A further ten thermal energies cover the occupation tail in the matrix integral. Increasing the number of points inside the rejected interval would leave both missing tails outside. Restoring the original energy limits fixes the cause.
 \begin{lstlisting}
@@ -275,6 +295,8 @@ The guard uses the largest magnitude of the two end voltages. The outer edge is 
 \begin{lstlisting}
 PATH="$PWD/.venv/bin:$PATH" OMP_NUM_THREADS=4 bash Project/code/run_hpc.sh --local
 \end{lstlisting}
-\noindent\includegraphics[width=\linewidth]{../figures/study/check-run.png}
+\noindent\begin{minipage}{\linewidth}
+\includegraphics[width=\linewidth]{../figures/study/check-run.png}
 \captionof*{figure}{End of the comparison against the stored tables. The grid warnings in the earlier control stage refer to the original coarse pristine grid; Fig.~\ref{fig:grid} uses separately refined grids.}
+\end{minipage}
 \endgroup

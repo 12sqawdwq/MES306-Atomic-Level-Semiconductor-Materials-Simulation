@@ -1,14 +1,14 @@
-# From Project/:  for n in $(seq 1 18); do gnuplot -c tools/study.gp $n; done
+# From Project/:  for n in $(seq 1 19); do gnuplot -c tools/study.gp $n; done
 #                 gnuplot -c tools/study.gp N qt    opens figure N in a Gnuplot window
 # Blue is pristine and red is gapped (1 eV) wherever materials are compared.
-if (ARGC < 1 || int(ARG1) < 1 || int(ARG1) > 18) exit error 'Choose figure 1 to 18'
+if (ARGC < 1 || int(ARG1) < 1 || int(ARG1) > 19) exit error 'Choose figure 1 to 19'
 n = int(ARG1)
 set encoding utf8
 set minussign
 if (ARG2 eq 'qt') {
-    set terminal qt size 1440,620 enhanced font 'Nimbus Sans,14' title sprintf('MES306TC   |   Figure %d', n)
+    set terminal qt size 1440,(n==9 ? 1200 : 620) enhanced font 'Nimbus Sans,14' title sprintf('MES306TC   |   Figure %d', n)
 } else {
-    set terminal pdfcairo size 17cm,(n==1 ? 5.0 : 7.2)*1cm enhanced font 'Nimbus Sans,9' fontscale 0.93 lw 1.1
+    set terminal pdfcairo size 17cm,(n==1 ? 5.0 : n==9 ? 13.5 : 7.2)*1cm enhanced font 'Nimbus Sans,9' fontscale 0.93 lw 1.1
     set output sprintf('figures/study/fig%d.pdf', n)
 }
 D = 'data/study/'
@@ -21,7 +21,15 @@ set key samplen 2 spacing 1.1 font ',8.7'
 ta(s) = '{/:Bold a}   '.s
 tb(s) = '{/:Bold b}   '.s
 shared = (n==10 || n==12 || n==15 || n==18)
-if (n > 1) { set multiplot layout 1,2 margins 0.10,(n>=8?.975:.985),(shared?.27:.185),(n>=8?.88:.915) spacing 0.125,0 }
+if (n==9) {
+    set multiplot layout 2,2 margins .125,.975,.105,.93 spacing .145,.17
+}
+if (n>=10 || n==3) {
+    set multiplot layout 1,2 margins .13,.975,(shared?.27:.185),.88 spacing .15,0
+}
+if (n==2 || (n>=4 && n<=8)) {
+    set multiplot layout 1,2 margins .10,.985,.185,.915 spacing .125,0
+}
 # Atoms (x, y, sublattice) and bonds of the strip in Fig. 1, in bond lengths
 $AT << EOD
 0.000 0.000 1
@@ -157,6 +165,20 @@ if (n == 2) {
          D.'trans_pristine.dat' u 1:(c*$2) every 10 w p pt 6 ps 0.45 lc rgb B t 'Pristine, η = 25 meV', D.'trans_gapped.dat' u 1:(c*$2) every 10 w p pt 4 ps 0.45 lc rgb R t 'Gapped, η = 25 meV'
 }
 if (n == 3) {
+    file = D.'gap_sweep.dat'
+    array pristine[6]
+    do for [i=2:6] {
+        stats file using i every ::0::0 nooutput
+        pristine[i] = STATS_min
+    }
+    set xlabel 'Gap Δ (eV)'; set xrange [-.02:1.02]; set xtics .2
+    set yrange [0:1.06]; set ytics .2; set ylabel 'Fraction of pristine value'
+    set title ta('Conductivity at 1 eV'); set key bottom left
+    plot file u 1:($2/pristine[2]) w lp pt 7 lw 1.6 lc rgb B t 'KG', '' u 1:($3/pristine[3]) w lp pt 4 dt 2 lw 1.6 lc rgb R t 'NEGF'
+    set title tb('Transmission and current at 1.5 V'); unset ylabel
+    plot file u 1:($4/pristine[4]) w lp pt 9 lw 1.6 lc rgb K t 'T(0), ramp', '' u 1:($6/pristine[6]) w lp pt 4 dt 2 lw 1.6 lc rgb B t 'I, fixed', '' u 1:($5/pristine[5]) w lp pt 7 lw 1.6 lc rgb R t 'I, ramp'
+}
+if (n == 4) {
     set title ta('KG at neutrality') offset 0,-0.6
     set logscale xy; set xrange [8:150]; set yrange [4e-4:3e4]; set format y '10^{%T}'
     set xlabel 'Broadening η (meV)'; set ylabel 'σ_{KG}(0)  (e^{2}/h)' offset 0.6; set key left top Left reverse
@@ -169,7 +191,7 @@ if (n == 3) {
     plot D.'trans_gapped.dat' u 1:($5>0?$5:NaN) w l lw 5 lc rgb '#e9b9b3' t 'Open modes, η = 0', '' u 1:2 w l lw 1.6 lc rgb C3 t 'η = 25 meV', \
          '' u 1:3 w l dt 4 lw 1.6 lc rgb C1 t '1 meV', '' u 1:4 w l dt 2 lw 1.6 lc rgb C2 t '1 μeV'
 }
-if (n == 4) {
+if (n == 5) {
     set title ta('Pristine channel, doped leads') offset 0,-0.6
     set logscale x 2; set xrange [1.4:66]; set yrange [0.95:1.32]; set key right bottom
     set xlabel 'Channel length L (nm)'; set ylabel 'GL/W  (e^{2}/h)' offset 1; set format x '%g'
@@ -184,7 +206,7 @@ if (n == 4) {
          g('0.2') u 5:($6/$8) w p pt 4 ps 0.8 lc rgb C2 t '0.2 eV', g('0.4') u 5:($6/$8) w p pt 8 ps 0.9 lc rgb C3 t '0.4 eV', \
          g('1') u 5:($6/$8) w p pt 7 ps 0.8 lc rgb R t '1 eV', g('1') u 5:($9/$8) w l lw 1.4 lc rgb R t '1 eV, finite doping'
 }
-if (n == 5) {
+if (n == 6) {
     set xlabel 'Energy (eV)'; set ylabel 'T(E,V) per period' offset 0.6
     set logscale y; set xrange [-2:2]; set xtics 1; set yrange [1e-5:3]; set format y '10^{%T}'
     set key at graph 0.62,0.33 right top
@@ -196,7 +218,7 @@ if (n == 5) {
              f u 1:($5>0?$5:NaN) w l lw 1.6 dt 2 lc rgb C2 t '1.5 V', f u 1:($6>0?$6:NaN) w l lw 1.6 dt 4 lc rgb C3 t '2.0 V'
     }
 }
-if (n == 6) {
+if (n == 7) {
     set title ta('Midgap transmission') offset 0,-0.6
     set xlabel 'Channel length L (nm)'; set ylabel 'T(0,V) / T_{LZ}' offset 1
     set logscale x 2; set format x '%g'; set xrange [1.4:17]; set yrange [0.5:3.6]; set key top right maxrows 5
@@ -213,7 +235,7 @@ if (n == 6) {
          o(16,1) u ($2*1e3):(abs1($4)) w p pt 9 ps 0.6 lc rgb C3 t '16', o(32,1) u ($2*1e3):(abs1($4)) w p pt 13 ps 0.6 lc rgb C4 t '32', \
          for [N in '4 8 16 32'] o(int(N),1) u ($2*1e3):(abs1($8)) w l lw 1 lc rgb K t (N eq '4' ? 'law, no fit' : '')
 }
-if (n == 7) {
+if (n == 8) {
     set xlabel 'Bias (V)'; set ylabel 'Current per period (μA)' offset 1
     set title ta('Linear scale') offset 0,-0.6
     set xrange [0:2]; set yrange [0:22]; set key top left
@@ -229,26 +251,25 @@ if (n == 7) {
     plot P u 1:4 w l lw 1.8 lc rgb B notitle, Q u 1:($1>0.02?$5:NaN) w l dt 2 lw 1.6 lc rgb R notitle, F u 1:($1>0.02?$2:NaN) w l lw 1.8 lc rgb R notitle, \
          D.'iv_gapped_25meV.dat' u 1:3 w p pt 6 ps 0.7 lc rgb R t 'Fixed, η = 25 meV', '' u 1:2 w p pt 5 ps 0.6 lc rgb R t 'Ramp, η = 25 meV'
 }
-if (n >= 8) {
+if (n >= 9) {
     set key opaque
     if (shared) { set key maxrows 1 }
     gapcolor(i) = (i==1 ? B : i==2 ? C1 : i==3 ? C3 : R)
     set style line 1 lc rgb B lw 1.8 pt 7 ps .7
-    set style line 2 lc rgb C3 lw 1.6 dt 3 pt 9 ps .7
+    set style line 2 lc rgb '#087252' lw 1.6 dt 1 pt 9 ps .7
     set style line 3 lc rgb R lw 1.6 dt 2 pt 5 ps .7
     gtitle(i) = word('Pristine 0.4 1.0',i).(i==1 ? '' : ' eV')
 }
-if (n==8) {
-    set title ta('Band path'); set ylabel 'Energy (eV)'; set xlabel 'Wavevector'; set key top center horizontal
-    set xtics ('Γ' 0,'M' .5,'K' .5+sqrt(1./12),'Γ' .5+sqrt(1./12)+sqrt(1./3)); set grid xtics
-    plot for [i=1:3:2] D.'bands.dat' u 1:(column(i+3)) w l ls i t gtitle(i), for [i=1:3:2] '' u 1:(-column(i+3)) w l ls i notitle
-    set title tb('State count'); set xlabel 'Energy (eV)'; set ylabel 'States / (eV cell)'; set xtics autofreq; unset grid; unset key
-    plot for [i=1:3:2] D.'dos.dat' u 1:(column(i+1)) w l ls i
-}
 if (n==9) {
-    set title ta('Near the valley'); set xlabel 'Distance from K (units of |b_1|)'; set ylabel 'Energy (eV)'; set xrange [-.055:.055]; set yrange [-1.7:1.7]; set key top center horizontal
+    set title ta('Full band path'); set ylabel 'Energy (eV)'; set xlabel 'Wavevector'; unset key
+    set xtics ('Γ' 0,'M' .5,'K' .5+sqrt(1./12),'Γ' .5+sqrt(1./12)+sqrt(1./3)); set grid xtics
+    plot D.'bands.dat' u 1:4 w l ls 1, '' u 1:(-$4) w l ls 1
+    set xtics autofreq; unset grid
+    set title tb('Near the valley'); set xlabel 'Distance from K (units of |b_1|)'; set xrange [-.055:.055]; set yrange [-1.7:1.7]; set key top center horizontal
     plot for [i=1:3] D.'bands.dat' u ($1-.5-sqrt(1./12)):(column(i+3)) w l ls i t gtitle(i), for [i=1:3] '' u ($1-.5-sqrt(1./12)):(-column(i+3)) w l ls i notitle
-    set title tb('Inside the band edge'); set xlabel 'Energy (eV)'; set ylabel 'States / (eV cell)'; set xrange [-1.2:1.2]; set yrange [0:*]; unset key
+    set title '{/:Bold c}   Full density of states'; set xlabel 'Energy (eV)'; set ylabel 'States / (eV cell)'; set xrange [-9:9]; set yrange [0:*]; unset key
+    plot D.'dos.dat' u 1:2 w l ls 1
+    set title '{/:Bold d}   Density near the gap'; set xrange [-1.2:1.2]
     plot for [i=1:3] D.'dos.dat' u 1:(column(i+1)) w histeps ls i
 }
 if (n==10) {
@@ -266,15 +287,15 @@ if (n==11) {
     plot for [g=0:1] L(g,1e-6) u ($4/10):8 w lp ls (1+2*g), for [g=0:1] L(g,.025) u ($4/10):8 w lp pt 4 dt 3 lc rgb (g?R:B)
 }
 if (n==12) {
-    set xlabel 'Reduced transverse momentum  k_y a / 2π'; set ylabel 'Mode transmission'; set title ta('Full transverse zone'); set key at screen .5,.055 center center vertical
+    set xlabel 'Transverse momentum  k_y a / (2π)'; set ylabel 'Mode transmission'; set title ta('Full transverse zone'); set key at screen .5,.055 center center vertical
     set yrange [0:1.04]; set xtics .2
     plot for [i=1:3] D.'resolved.dat' u 1:(column(i+1)) w l ls i t gtitle(i)
     set title tb('One valley'); set xrange [.26:.41]; set xtics .03; unset key
     plot for [i=1:3] D.'resolved.dat' u 1:(column(i+1)) w l ls i
 }
 if (n==13) {
-    set xlabel 'Length (nm)'; set logscale x 2; set format x '%g'; set title ta('Neutral channel'); set ylabel 'GL/W (e²/h)'; set logscale y; set format y '10^{%T}'; set ytics 1e5; set key bottom left
-    C(g)=sprintf('<awk ''$1==%g && $2==-1'' %scontacts.dat',g,D)
+    set xlabel 'Length (nm)'; set logscale x 2; set format x '%g'; set title ta('Neutral channel'); set ylabel 'GL/W (e²/h)'; set logscale y; set format y '10^{%T}'; set yrange [1e-5:3]; set ytics 10; set key bottom left
+    C(g)=sprintf('<awk ''$1==%g && $2==-1 && $3<=16'' %scontacts.dat',g,D)
     plot for [i=1:4] C(real(word('0 0.1 0.4 1',i))) u ($4/10):6 w lp pt i+3 lc rgb gapcolor(i) t word('0 0.1 0.4 1',i).' eV'
     unset logscale y; set ytics autofreq; set format y '%g'; set title tb('Partition noise'); set ylabel 'Fano factor'; set yrange [0:1.08]; unset key
     plot 1./3 w l dt 3 lc rgb S, for [i=1:4] C(real(word('0 0.1 0.4 1',i))) u ($4/10):7 w lp pt i+3 lc rgb gapcolor(i)
@@ -305,12 +326,12 @@ if (n==17) {
     set title ta('Approach to threshold'); set xlabel 'Excess bias (mV)'; set ylabel 'Interband current / onset law'; set logscale x; set xrange [.009:150]; set yrange [.85:1.15]; set key bottom left
     O(N)=sprintf('<awk ''$1==%d && $3>0'' %sonset.dat',N,D)
     plot for [i=1:3] O(int(word('4 32 64',i))) u ($2*1000):($4/$8) w lp ls i t word('4 32 64',i).' cells'
-    set title tb('Can the onset be seen?'); set ylabel 'Intraband / interband current'; set logscale y; set yrange [1e-8:1e6]; set ytics 1e2; set format y '10^{%T}'; set key top right
+    set title tb('Can the onset be seen?'); set ylabel 'Intraband / interband current'; set logscale y; set yrange [1e-8:1e6]; set ytics 1e2; set format y '10^{%T}'; set key bottom left
     plot 1 w l dt 3 lc rgb S notitle, for [i=1:2] O(int(word('4 32',i))) u ($2*1000):($5/$4) w l ls i t word('4 32',i).' cells'
 }
 if (n==18) {
     do for [g=0:1] {
-        set title (g?tb('Gap = 1 eV'):ta('Pristine')); set xlabel 'Bias (V)'; set ylabel 'Matrix minus exact ramp current (nA)'
+        set title (g?tb('Gap = 1 eV'):ta('Pristine')); set xlabel 'Bias (V)'; set ylabel 'I_{matrix} − I_{exact} (nA)'
         if (g==0) { set key at screen .5,.055 center center vertical } else { unset key }
         do for [i=1:3] {
             Q = sprintf('<awk ''NR==FNR {if ($1!="#") e[$1+0]=$4; next} $1==%d && $2==%d && $3==%d {print $4,1000*($5-e[$4+0])}'' %siv_%s.dat %siv_matrix.dat',g,(i==2?4000:2000),(i==3?801:401),D,(g?'gapped':'pristine'),D)
@@ -318,6 +339,16 @@ if (n==18) {
         }
         plot q1 w lp ls 1 t '2000 × 401', q2 w lp ls 2 t '4000 × 401', q3 w lp ls 3 t '2000 × 801'
     }
+}
+if (n==19) {
+    set xrange [-1:1]; set xtics .5; set xlabel 'Energy (eV)'; unset key
+    set object 1 rect from first -.32,graph 0 to first .32,graph 1 behind fc rgb '#e6edf4' fs solid noborder
+    set title ta('Shared lead modes'); set ylabel 'Transmission'; set yrange [0:*]
+    plot D.'window.dat' u 2:3 w l ls 1
+    kt = 8.617333262e-5*300
+    f(x) = 1./(1.+exp(x/kt))
+    set title tb('Weight in the current integral'); set ylabel '10^{10} T (f_L − f_R)'
+    plot D.'window.dat' u 2:($3*1e10*(f($2-.05)-f($2+.05))) w l lw 1.7 lc rgb R
 }
 unset multiplot
 if (ARG2 eq 'qt') { pause mouse close }

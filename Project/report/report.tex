@@ -1,4 +1,4 @@
-\documentclass[10pt,a4paper]{article}
+\documentclass[11pt,a4paper]{article}
 \usepackage[hmargin=21mm,top=20mm,bottom=17mm,headheight=14pt]{geometry}
 \usepackage{amsmath,amssymb,graphicx,booktabs,microtype,fancyhdr,xcolor,array}
 \usepackage[font=small,labelfont=bf]{caption}
@@ -12,6 +12,9 @@
 \rhead{\small\thepage}
 \setlength{\parindent}{1.2em}\setlength{\parskip}{1pt}
 \setlength{\textfloatsep}{12pt}\setlength{\floatsep}{12pt}
+\renewcommand{\floatpagefraction}{0.72}
+\renewcommand{\topfraction}{0.85}
+\renewcommand{\textfraction}{0.12}
 \widowpenalty=10000\clubpenalty=10000
 \renewcommand{\arraystretch}{1.1}
 \newcommand{\doi}[1]{\href{https://doi.org/#1}{doi:#1}}
@@ -128,7 +131,8 @@ $\Delta$ (eV)&$\sigma_{\rm KG}$&$GL/W$&$T(0,V)$&$I_{\rm ramp}$&$I_{\rm fixed}$\\
 1.0 & 15.06 & 3.305 & 0.02391 & 0.603 & 3.843\\\bottomrule
 \end{tabular}\end{table}
 
-At $\Delta=0.4$ eV both conductivities remain close to their pristine values, yet the ramp current has already fallen from 7.75 to 4.84~$\mu$A. At the selected Fermi energy both sheets still have many propagating modes. Under bias the current instead samples an entire overlap window. Opening the gap narrows this window and reduces the probability of crossing it. The difference between the last two columns isolates the effect of moving the bands at each gap.
+\fig{fig3}{Each value in Table~\ref{tab:pairs} divided by its pristine value. \textbf{a}, Zero-bias sheet conductivities. \textbf{b}, Midgap transmission and currents at 1.5 V. All six gaps lie below the interband cutoff $\Delta=eV=1.5$ eV. Lines join the calculated points.}{fig:sweep}
+At $\Delta=0.4$ eV both conductivities remain close to their pristine values, yet the ramp current has already fallen from 7.75 to 4.84~$\mu$A (Fig.~\ref{fig:sweep}). At the selected Fermi energy both sheets still have many propagating modes. Under bias the current samples an entire overlap window. Opening the gap narrows this window and reduces the probability of crossing it. The separation between the two current curves isolates the effect of moving the bands at each gap.
 
 At fixed energy in the band, KG conductivity scales inversely with broadening in the Drude limit, while ballistic $GL/W$ scales with channel length for the uniform device. For $|E|>m$ and $(E^2-m^2)/|E|\gg\eta$, Eq.~(\ref{eq:dirac}) reduces to $\sigma_{\rm KG}=(|E|/\eta)(1-m^2/E^2)\,\eh$. The pristine maximum near 3.4~eV rises from 34 to 274~$\eh$ as $\eta$ falls from 100 to 12.5~meV. In the uniform coherent NEGF device each open mode transmits perfectly. The number of open modes per period follows from the lattice dispersion (Appendix~A). With $\epsilon=\sqrt{E^2-m^2}/|t|$,
 \begin{equation}
@@ -139,7 +143,7 @@ The matrix solver matches this to $3.2\times10^{-4}$ at $\eta=1$~$\mu$eV. In the
 At $\eta=25$~meV the NEGF conductivity is 19\% low at 0.5~eV and 28\% low at 2.7~eV in the pristine sheet. This is absorption. At normal incidence the flux decays by $e^{-2\eta L/\hbar v}=0.86$ over 1.70~nm, and oblique modes take longer to cross.
 
 \subsection{The off-state measures the broadening}
-\fig{fig3}{Calculated off-state against broadening. \textbf{a}, KG conductivity at $E=0$ with Eq.~(\ref{eq:neutral}) (dashed). \textbf{b}, Transmission of the gapped uniform device. The wide band is Eq.~(\ref{eq:modes}), which is zero inside the gap.}{fig:off}
+\fig{fig4}{Calculated off-state against broadening. \textbf{a}, KG conductivity at $E=0$ with Eq.~(\ref{eq:neutral}) (dashed). \textbf{b}, Transmission of the gapped uniform device. The wide band is Eq.~(\ref{eq:modes}), which is zero inside the gap.}{fig:off}
 At $E=0$, Eq.~(\ref{eq:dirac}) becomes
 \begin{equation}
 \sigma_{\rm D}(0)=\frac4\pi\,\frac{\eta^2}{\eta^2+m^2}\,\frac{e^2}{h}.\label{eq:neutral}
@@ -151,7 +155,7 @@ These are zero-temperature values. At temperature $\Theta$, $\sigma_{\rm KG}$ mu
 NEGF shows the same problem (Fig.~\ref{fig:off}b). In the gap, $T(0)$ is $1.1\times10^{-5}$, $1.8\times10^{-8}$ and $1.8\times10^{-14}$ at $\eta=25$~meV, 1~meV and 1~$\mu$eV. It scales as $\eta^2$, one factor from the residual density of states of each lead, and the exact value is zero. The pristine value at $E=0$ also vanishes at zero temperature because the uniform sheet has no open mode there. At 300~K thermal averaging of Eq.~(\ref{eq:modes}) gives a finite $\sigma_{\rm NEGF}=0.135\,\eh$ for $N=4$.
 
 \subsection{Doped leads: two routes to \texorpdfstring{$4/\pi$}{4/pi}}
-\fig{fig4}{Neutral channel between doped leads. \textbf{a}, NEGF conductivity of the pristine channel. \textbf{b}, Gapped channels with a lead shift of $-1$~eV, divided by the ideal-contact value of Eq.~(\ref{eq:sech}). The red line is Eq.~(\ref{eq:finite}) for $\Delta=1$~eV. Neither theory has a fitted parameter.}{fig:contacts}
+\fig{fig5}{Neutral channel between doped leads. \textbf{a}, NEGF conductivity of the pristine channel. \textbf{b}, Gapped channels with a lead shift of $-1$~eV, divided by the ideal-contact value of Eq.~(\ref{eq:sech}). The red line is Eq.~(\ref{eq:finite}) for $\Delta=1$~eV. Neither theory has a fitted parameter.}{fig:contacts}
 A real electrode supplies carriers even when the channel is neutral. States from the leads then decay into the channel instead of propagating, and a short, wide channel conducts through their overlapping tails \cite{tworzydlo,katsnelson}. For highly doped leads and transverse wavevector $q$, Appendix~A gives
 \begin{equation}
 T_q=\sech^2\!\Bigl(L\sqrt{q^2+m^2/\hbar^2v^2}\Bigr),\qquad
@@ -168,7 +172,7 @@ T_q=\left[1+\frac{D^2}{D^2-m^2-\hbar^2v^2q^2}\sinh^2\!\Bigl(L\sqrt{q^2+m^2/\hbar
 for open lead modes. It reproduces the $N=4$ result within 1.4\%: 0.193 against 0.196~$\eh$. In long channels the lattice rises above it, and at $N=128$ (54.5~nm) it is 28\% above Eq.~(\ref{eq:sech}), because the exact decay constant, $(2/\sqrt3a)\,\mathrm{arcsinh}(m/|t|)$, is 0.6\% smaller than $m/\hbar v$, and this difference accumulates with length.
 
 \subsection{Transmission under bias}
-\fig{fig5}{Transmission of the uniform four-cell device under the linear ramp, without broadening. \textbf{a}, Pristine. \textbf{b}, Gapped. Gaps in the curves are energies at which at least one lead has no open mode, so $T=0$.}{fig:bias}
+\fig{fig6}{Transmission of the uniform four-cell device under the linear ramp, without broadening. \textbf{a}, Pristine. \textbf{b}, Gapped. Gaps in the curves are energies at which at least one lead has no open mode, so $T=0$.}{fig:bias}
 At $V=0$ the pristine spectrum has one zero, at the Dirac point (Fig.~\ref{fig:bias}a). Under bias the Dirac points of the two leads move to $\pm eV/2$. The zero splits in two, and $T$ becomes finite between them, where electrons pass from the valence band of one lead into the conduction band of the other. $T(0,V)$ is 0.044, 0.106 and 0.124 at 0.5, 1.5 and 2~V.
 
 In the gapped device the lead gaps are centred at $\pm eV/2$. For $eV<\Delta$ no energy in the bias window has open modes in both leads. For $eV>\Delta$ a window opens at $|E|<(eV-\Delta)/2$. Electrons in it must cross the forbidden gap. This is Zener tunnelling \cite{zener}: the field tilts the bands until a valence electron can tunnel into the conduction band.
@@ -177,7 +181,7 @@ In a long, uniform field the tunnelling probability is $\exp[-\pi(m^2+\hbar^2v^2
 \begin{equation}
 T_{\rm LZ}=\frac W\pi\sqrt{\frac\F{\hbar v}}\;\exp\!\left(-\frac{\pi m^2}{\hbar v\F}\right).\label{eq:lz}
 \end{equation}
-\fig{fig6}{\textbf{a}, Transmission at $E=0$ divided by Eq.~(\ref{eq:lz}), for $V=1.2$ to 2.0~V, from the matrix solver at $\eta=1$~$\mu$eV. Symbols for the three gaps are slightly displaced. \textbf{b}, Interband current above threshold for positive bias at 300~K, without broadening. Lines are Eq.~(\ref{eq:onset}).}{fig:zener}
+\fig{fig7}{\textbf{a}, Transmission at $E=0$ divided by Eq.~(\ref{eq:lz}), for $V=1.2$ to 2.0~V, from the matrix solver at $\eta=1$~$\mu$eV. Symbols for the three gaps are slightly displaced. \textbf{b}, Interband current above threshold for positive bias at 300~K, without broadening. Lines are Eq.~(\ref{eq:onset}).}{fig:zener}
 Equation~(\ref{eq:lz}) assumes that the tunnelling region is much shorter than the channel. Figure~\ref{fig:zener}a tests this. The pristine ratio settles within 0.8\% of 1 at $L=13.6$~nm, and $\Delta=0.4$~eV comes within 8\%. For $\Delta=1$~eV the ratio scatters between 0.68 and 2.1 while $T$ itself spans seven orders of magnitude. There the forbidden region $\Delta/\F$ fills half to 83\% of the channel. Equation~(\ref{eq:lz}) then gives the trend but not the value.
 
 \topic{Polarity.}Reflecting the strip exchanges A and B. For $\Delta=1$~eV the ratio $T(0,+V)/T(0,-V)$ is 0.80 to 0.89 with the linear ramp. Assigning one potential per cell reverses which polarity transmits more: the ratio becomes 1.44 to 1.90. The coarse ramp departs from the linear one by an average of $\mp\F a_{\rm cc}/2$ on A and B, where $a_{\rm cc}$ is the bond length. This acts as an extra mass whose sign depends on where the cells are cut. Inserted in Eq.~(\ref{eq:lz}), it predicts a factor $e^{-2\pi ma_{\rm cc}/\hbar v}=0.46$ between the polarity ratios; the computed factor is 0.42 to 0.62. The remaining asymmetry of the linear ramp is allowed by symmetry and nonreciprocal tunnelling is known in other systems \cite{kitamura}.
@@ -191,12 +195,12 @@ Energies are in joules, and the current has the sign of $V$. $D_\pm$ measures ho
 
 The broadening-free currents follow Eq.~(\ref{eq:onset}) over eight decades of current (Fig.~\ref{fig:zener}b), and at $\delta=10$~$\mu$eV they agree within $10^{-4}$ for $N=4$ to 64 and both polarities. The current is therefore continuous at threshold. The first 5\% deviation appears at $\delta=31$ to 45~meV for $N=4$ to 32 but already at 6.4~meV for $N=64$, because a growing field helps the longest channel most (Appendix~B).
 
-At 300~K the interband current sits on a thermal background of about $4\times10^{-10}\uA$ from carriers above and below both gaps, which hides the onset in long channels: for $N=32$ and $\delta=12.5$~meV at positive bias the background is 7.8 times larger than the interband current.
+At 300~K carriers above and below both gaps give an intraband background of about $4\times10^{-10}\uA$. This hides the onset in long channels: for $N=32$ and $\delta=12.5$~meV at positive bias the intraband current is 7.8 times the interband current.
 
-Equation~(\ref{eq:onset}) belongs to a known class. The probability of electron--positron pair production in a localised field vanishes near its threshold as the third power of the excess energy in three dimensions \cite{gies}. One transverse dimension less gives 5/2. The lattice calculation here tests the prefactor for the specified contacts and potential profile.
+The probability of electron--positron pair production in a localised field vanishes near its threshold as the third power of the excess energy in three dimensions \cite{gies}. One fewer transverse dimension gives the power $5/2$ derived in Appendix~F.5.
 
 \subsection{Current--voltage characteristics}
-\fig{fig7}{Current of the uniform four-cell device at 300~K per transverse period of 2.46~\AA. Blue: pristine. Red: gapped. Solid: ramp. Dashed: fixed profile. Lines have no broadening. The onset in \textbf{b} is drawn from points as close as 10~$\mu$V to threshold; it is steep but continuous. Symbols in \textbf{b} show the gapped device at $\eta=25$~meV with the same two profiles.}{fig:iv}
+\fig{fig8}{Current of the uniform four-cell device at 300~K per transverse period of 2.46~\AA. Blue: pristine. Red: gapped. Solid: ramp. Dashed: fixed profile. Lines have no broadening. The onset in \textbf{b} is drawn from points as close as 10~$\mu$V to threshold; it is steep but continuous. Symbols in \textbf{b} show the gapped device at $\eta=25$~meV with the same two profiles.}{fig:iv}
 \begin{table}[t]\centering\small
 \caption{Current in $\mu$A at positive bias per transverse period (2.46~\AA) at 300~K for $N=4$. Both ramps are resolved by atom, so the last two columns differ from the previous two only in $\eta$.}\label{tab:iv}
 \begin{tabular}{@{}rrrrrrr@{}}\toprule
@@ -208,11 +212,11 @@ $V$ (V)&Fixed&Ramp&Fixed&Ramp&Fixed&Ramp\\\midrule
 1.5&12.0&7.75&3.84&0.603&2.74&0.701\\
 2.0&21.3&12.7&11.5&2.31&8.59&2.27\\\bottomrule
 \end{tabular}\end{table}
-The pristine device conducts at any bias. In the gapped device with a ramp, interband current is zero until $eV=\Delta$. Only a thermal current remains below it, about $4\times10^{-10}\uA$ from 0.1~V upwards, carried by the few electrons and holes beyond both gaps (Fig.~\ref{fig:iv}, Table~\ref{tab:iv}).
+The pristine device conducts at any nonzero bias. In the gapped device with a ramp, only intraband current flows below $eV=\Delta$ (Fig.~\ref{fig:iv}, Table~\ref{tab:iv}).
 
 In the pristine sheet the ramp carries 28\% less than the fixed profile at 0.5~V and 35\% less at 1.5~V. Most of this current crosses from valence to conduction band. The junction reflects electrons that arrive at an angle \cite{cheianov}, and the fixed profile has no junction.
 
-In the gapped sheet both the bias model and the broadening change the current by orders of magnitude. At 0.5~V without broadening, the fixed profile gives $2.3\times10^4$ times the current of the ramp. With the fixed profile each chemical potential moves by $eV/2$ towards a band edge. Well away from zero bias and from threshold the current is thermally activated and rises by a decade every $2\ln10\,\kT/e=119$~mV. With the ramp the band edges move with the chemical potentials and the barrier does not change. From about 0.1~V to 1~V the thermal current stays near $4\times10^{-10}\uA$. The total then rises, at first by Eq.~(\ref{eq:onset}), and reaches $3.2\times10^{-3}\uA$ at 1.05~V and $0.603\uA$ at 1.5~V. At 1~V the pristine ramp current is $9\times10^9$ times larger than the gapped one. This ratio is the ideal limit of an unscreened, defect-free model. The gapped current also depends on polarity: it is $+2.31\uA$ at $+2$~V and $-2.75\uA$ at $-2$~V, for the reason given in Section~3.4.
+At 0.5~V without broadening, the fixed profile gives $2.3\times10^4$ times the gapped ramp current. With the fixed profile each chemical potential moves by $eV/2$ towards a band edge. Well away from zero bias and from threshold the current is thermally activated and rises by a decade every $2\ln10\,\kT/e=119$~mV. With the ramp the band edges move with the chemical potentials and the activation barrier stays constant. From about 0.1~V to 1~V the intraband current stays near $4\times10^{-10}\uA$. The total then rises, at first by Eq.~(\ref{eq:onset}), and reaches $3.2\times10^{-3}\uA$ at 1.05~V and $0.603\uA$ at 1.5~V. At 1~V the pristine ramp current is $9\times10^9$ times the gapped current in this unscreened, defect-free model. The gapped current also depends on polarity: it is $+2.31\uA$ at $+2$~V and $-2.75\uA$ at $-2$~V, for the reason given in Section~3.4.
 
 At 0.5~V the 25~meV broadening used in the course example reverses the order of the two gapped currents. It multiplies the fixed-profile current by 63 and the ramp current by $4.3\times10^6$. Where only one lead is gapped, its residual density of states is proportional to $\eta$. At 0.75~V the computed current falls in proportion to $\eta$, from $9.3\times10^{-5}$ at 100~$\mu$eV to $9.4\times10^{-8}\uA$ at 0.1~$\mu$eV. At 1.5 and 2~V the 25 meV ramp errors are $+16$\% and $-2$\%, respectively.
 
@@ -249,7 +253,9 @@ This study&1000&3.7&1400&1260\\\bottomrule
 \topic{Consequences.}At 300~K the thermal factor $e^{-m/\kT}$ is 0.46 to 0.76 for the measured hBN gaps in Table~\ref{tab:real}. Suppressing the zero-temperature conductance of an ideal doped-lead channel a hundredfold takes roughly 100 to 270~nm. At $\F_0/e$, about 0.3 to 2~V/$\mu$m, the normal-incidence transmission in a long uniform field is $e^{-1}$. A finite channel close to its band-overlap threshold can transmit far less, as Eq.~(\ref{eq:onset}) requires. Increasing the gap reduces $L_{100}$ as $1/\Delta$ and increases $\F_0$ as $\Delta^2$. Predicting an on/off ratio for a specific device requires its contacts, screening and scattering at finite temperature.
 
 \section{Limitations}
-Screening redistributes the imposed voltage drop. In a slowly varying potential the exponent in Eq.~(\ref{eq:lz}) becomes $-2\int\kappa\,dx$, with $\kappa$ the local decay constant across the forbidden region. Equal doping in the two leads preserves the band-overlap threshold at $e|V|=\Delta$ but moves that overlap relative to the chemical potentials and adds intraband current. Figure~\ref{fig:cond}a holds the lifetime fixed at $\hbar/(2\eta)$ across the band and omits changes in the scattering rate with energy. A spatially varying mass on hBN would also allow different parts of the sheet to have different local band edges.
+Screening redistributes the imposed voltage drop. In a slowly varying potential the exponent in Eq.~(\ref{eq:lz}) becomes $-2\int\kappa\,dx$, with $\kappa$ the local decay constant across the forbidden region. A steeper local field shortens the forbidden path and increases tunnelling. A flatter profile there lowers the current even at the same applied voltage. Equal doping in both leads preserves the threshold at $e|V|=\Delta$ but shifts the overlap relative to the chemical potentials and adds intraband current.
+
+Figure~\ref{fig:cond}a holds the lifetime fixed at $\hbar/(2\eta)$ across the band and omits changes in the scattering rate with energy. Inelastic scattering can transfer energy between electrons and phonons, allowing carriers to reach final states outside the elastic overlap in Fig.~\ref{fig:bias}. Further-neighbour hopping between sites on the same sublattice breaks the electron--hole symmetry of the nearest-neighbour bands and shifts the conductivity peaks. Interactions can renormalise the velocity and gap, changing both the decay length in Eq.~(\ref{eq:sech}) and the field scale in Eq.~(\ref{eq:lz}). A spatially varying mass on hBN also changes the local band edges along the path.
 
 \section{Conclusions}
 At $E_F=1$ eV, opening a 1 eV gap lowers the KG conductivity from 20.1 to 15.1~$\eh$ and the uniform four-cell NEGF conductivity from 3.83 to 3.30~$\eh$ (Table~\ref{tab:pairs}). At 1.5 V under the linear ramp, the gap cuts midgap transmission to 23\% of the pristine value. It also narrows the interband energy window from 1.5 to 0.5 eV, so the current falls further, to 7.8\%. For neutral leads the interband contribution opens continuously as $(e|V|-\Delta)^{5/2}$, with a coefficient set by the threshold determinant.
@@ -266,7 +272,7 @@ At zero temperature and neutrality, pristine KG and the ideal doped-lead strip b
 \begin{equation}
 (z+m)\Sigma_L^2-(z^2-m^2-t^2+b^2)\Sigma_L+b^2(z-m)=0,\label{eq:quad}
 \end{equation}
-with $\mathrm{Im}\,\Sigma_L<0$ inside the band. On the last (B) site $m\to-m$. The transmission is $4\,\mathrm{Im}\Sigma_L\,\mathrm{Im}\Sigma_R\,|G_{1n}|^2$ for the chain of $n=4N$ sites, and a three-term recursion gives $G_{1n}$.
+with $\mathrm{Im}\,\Sigma_L<0$ inside the band. On the last (B) site $m\to-m$. For $n=4N$ sites a three-term recursion gives $G_{1n}$, and the transmission is $4\,\mathrm{Im}\Sigma_L\,\mathrm{Im}\Sigma_R\,|G_{1n}|^2$.
 
 \topic{Equations (\ref{eq:sech}) and (\ref{eq:finite}).}At $E=0$ the Dirac equation is $\partial_x\psi=K\psi$ with $K=q\sigma_z-(m/\hbar v)\sigma_y$ and $K^2=q^2+m^2/\hbar^2v^2\equiv\kappa^2$. In highly doped leads the modes are eigenstates of $\sigma_x$. The transfer matrix $\cosh\kappa L+(K/\kappa)\sinh\kappa L$ then has diagonal element $\cosh\kappa L$, so $T_q=\sech^2\kappa L$. For finite doping $D$ the lead modes at energy $D$ carry the same transverse and mass terms, and matching them gives Eq.~(\ref{eq:finite}).
 
@@ -288,10 +294,11 @@ Matrix ramp current against exact, 1.5 and 2~V&Within 0.05\%\\
 Exact interband current against Eq.~(\ref{eq:onset}), $\delta=10$~$\mu$eV&Within $10^{-4}$, $N=4$--64, both polarities\\
 Recursive $G_{1N}$ against full inversion, $N=4$, $\eta=1$~meV, leads undoped and doped by 1~eV, $V=0$ and $\pm1.5$~V&2646 transmissions per material, all within $10^{-14}$ (absolute)\\\bottomrule
 \end{tabular}\end{table}
-\topic{Range of Eq.~(\ref{eq:onset}).}Two effects compete as $\delta$ grows. The rising field makes the channel more transparent. Other corrections lower the current. Holding the channel potential at its threshold value shows their net effect, and at every length tested the current then falls below Eq.~(\ref{eq:onset}). In long channels the field effect outweighs them. At $\delta=6.5$~meV and positive bias, the ratio of the two drops from 1.050 to 0.839 for $N=64$ and from 1.005 to 0.902 for $N=32$. For $N=4$ to 16 the current stays within 1.1\% below Eq.~(\ref{eq:onset}) even with the field effect.
+\topic{Range of Eq.~(\ref{eq:onset}).}As $\delta$ grows, the rising field makes the channel more transparent. Holding the channel at its threshold profile isolates the remaining corrections. At $\delta=6.5$~meV and positive bias, this reduces the ratio of interband current to the onset prediction from 1.050 to 0.839 for $N=64$ and from 1.005 to 0.902 for $N=32$. For $N=4$ to 16 the current stays within 1.1\% below Eq.~(\ref{eq:onset}) even with the field effect.
 
 \topic{Numerical settings.}KG used $750^2$ wavevectors for $\eta\ge50$~meV and $3000^2$ below. The matrix solver used 8000 values of $k_y$ for equilibrium spectra and contacts, 2000 for the currents at $\eta=1$~$\mu$eV and 800 at 25~meV. The exact solver used 80 Gauss--Legendre points in each open interval of energy and $k_y$. All transport calculations are in Fortran with OpenMP. Python runs the cases and evaluates the closed forms, and Gnuplot draws the figures. \texttt{README.md} gives the commands. The KG sum and the fixed-profile NEGF current start from the examples of MES306TC Weeks~6--8. The gapped and biased leads, the doped-lead device, the recursive and broadening-free solvers and the closed-form tests were added for this project.
 
+\input{laboratory}
 \begingroup\small
 \begin{thebibliography}{99}\setlength{\itemsep}{0pt}\setlength{\parskip}{0pt}
 \bibitem{novoselov} K. S. Novoselov et al., Science \textbf{306}, 666 (2004). \doi{10.1126/science.1102896}.
@@ -322,5 +329,4 @@ Recursive $G_{1N}$ against full inversion, $N=4$, $\eta=1$~meV, leads undoped an
 \bibitem{ribbon} M. Y. Han et al., Phys. Rev. Lett. \textbf{98}, 206805 (2007). \doi{10.1103/PhysRevLett.98.206805}.
 \bibitem{bilayer} Y. Zhang et al., Nature \textbf{459}, 820 (2009). \doi{10.1038/nature08105}.
 \end{thebibliography}\endgroup
-\input{laboratory}
 \end{document}

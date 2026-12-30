@@ -36,26 +36,27 @@ The full workflow needs Python 3 with NumPy, GNU Fortran and LAPACK. Tables must
 |---|---|---|
 | 1 | none | Schematic |
 | 2 | `kg_*_50meV`, `trans_*` | 750² mesh; uniform four-cell device, 8000 transverse points (1, 2) |
-| 3 | `kg_neutrality`, `trans_gapped` | 3000² mesh below η = 50 meV (1, 2) |
-| 4 | `contacts` | Doped leads, 4 to 128 cells, η = 1 µeV (3) |
-| 5, 7 | `spectra_*`, `iv_*` | Atom-resolved ramp without broadening (5); 25 meV symbols from the matrix solver (6) |
-| 6 | `zener`, `onset` | Matrix solver at η = 1 µeV (4); solver without broadening (5) |
+| 3 | `gap_sweep` | Six gaps, conductivities at 1 eV and transport at 1.5 V, divided by pristine values |
+| 4 | `kg_neutrality`, `trans_gapped` | 3000² mesh below η = 50 meV (1, 2) |
+| 5 | `contacts` | Doped leads, 4 to 128 cells, η = 1 µeV (3) |
+| 6, 8 | `spectra_*`, `iv_*` | Atom-resolved ramp without broadening (5); 25 meV symbols from the matrix solver (6) |
+| 7 | `zener`, `onset` | Matrix solver at η = 1 µeV (4); solver without broadening (5) |
 
 ## Laboratory record and figure plan
 
-The [report](../report/report.pdf) uses `gap_sweep.dat` for Table 1. Appendices C–G connect each measurement to the code or input that produced it. The six terminal captures show the build and inverse check, conductivity examples, valley sampling, two temperatures, a rejected input and the final comparison. File stems below refer to [`data/study`](../data/study/).
+The [report](../report/report.pdf) uses `gap_sweep.dat` for Fig. 3 and Table 1. Appendices C–G connect each measurement to the code or input that produced it. The seven terminal captures show the build and inverse check, conductivity examples, valley sampling, two temperatures, the old window error, a rejected input and the final comparison. File stems below refer to [`data/study`](../data/study/).
 
 | Item | Question | Marking item | Evidence |
 |---|---|---|---|
 | Fig. 1 | Which sites and contacts move under bias? | Methods | Lattice schematic |
 | Fig. 2 | How does the gap change each conductivity? | KG and NEGF conductivity | `kg_*_50meV`, `trans_*` |
-| Fig. 3 | What survives as the width vanishes? | KG and transmission | `kg_neutrality`, `trans_gapped` |
-| Fig. 4 | When do doped leads reproduce the neutral KG value? | NEGF conductivity | `contacts` |
-| Fig. 5 | Where do the biased leads share propagating modes? | Transmission | `spectra_*` |
-| Fig. 6 | When do the field and threshold laws apply? | Transmission and I–V | `zener`, `onset` |
-| Fig. 7 | How much does moving the bands change the current? | I–V | `iv_*` |
-| Fig. 8 | Where are the saddle points and DOS peaks? | KG mechanism | `bands`, `dos` |
-| Fig. 9 | How does the gap change the valley curvature? | KG mechanism | `bands`, `dos` |
+| Fig. 3 | Which observable falls fastest relative to pristine graphene? | All four calculations | `gap_sweep` |
+| Fig. 4 | What survives as the width vanishes? | KG and transmission | `kg_neutrality`, `trans_gapped` |
+| Fig. 5 | When do doped leads reproduce the neutral KG value? | NEGF conductivity | `contacts` |
+| Fig. 6 | Where do the biased leads share propagating modes? | Transmission | `spectra_*` |
+| Fig. 7 | When do the field and threshold laws apply? | Transmission and I–V | `zener`, `onset` |
+| Fig. 8 | How much does moving the bands change the current? | I–V | `iv_*` |
+| Fig. 9 | How do saddle points and valley curvature affect the DOS? | KG mechanism | `bands`, `dos` |
 | Fig. 10 | Does rescaling by the width collapse the KG curves? | KG conductivity | `kg_*meV` |
 | Fig. 11 | Which quantity is independent of length? | NEGF conductivity | `length` |
 | Fig. 12 | Which transverse modes reach the drain? | Transmission | `resolved` |
@@ -65,6 +66,7 @@ The [report](../report/report.pdf) uses `gap_sweep.dat` for Table 1. Appendices 
 | Fig. 16 | What changes with the potential profile? | Transmission and I–V | `zener`, `onset_held` |
 | Fig. 17 | When is the interband onset visible over the background? | I–V | `onset` |
 | Fig. 18 | Which mesh limits accuracy at each bias? | I–V | `iv_matrix`, `iv_pristine`, `iv_gapped` |
+| Fig. 19 | Which current peaks did the narrow window exclude? | I–V | `window` |
 | Table 1 | Do all four observables fall at the same rate across six gaps? | All four calculations | `gap_sweep` |
 | Table 2 | How large are the fixed and ramp currents? | I–V | `iv_pristine`, `iv_gapped` |
 | Table 3 | What sets the conductivity scale in each method? | Discussion | Eqs. 3, 6–8 |
@@ -79,6 +81,8 @@ The [report](../report/report.pdf) uses `gap_sweep.dat` for Table 1. Appendices 
 | Table 12 | Do the two current components compensate? | I–V | `thermal` |
 | Table 13 | Can a stable integral hide a changed spectrum? | Transmission and I–V | `broadening_1500mV` |
 | Table 14 | How large is the error at 1.5 V? | I–V | `iv_matrix`, `iv_pristine`, `iv_gapped` |
+
+For Fig. 19, the [old Fortran build](https://github.com/12sqawdwq/MES306-Atomic-Level-Semiconductor-Materials-Simulation/commit/3441414) ran `bias` twice at 0.1 V with four cells, a 1 eV gap, an atomic ramp, 300 K, 800 transverse points and η = 1 µeV. Extending the grid from ±0.32 to ±1 eV at a fixed 1 meV step raised the ramp current from 1.51139 × 10⁻¹³ to 4.89110 × 10⁻¹⁰ µA. The current solver rejects the short grid. `run_study.py` saves the full spectrum and both currents in `window.dat`. `check_study.py` integrates the central 641 rows and all 2001 rows separately and compares them with the historical and full-window runs, respectively.
 
 `run_study.py` evaluates the lattice energies along Γ–M–K–Γ and counts both bands and spins on a separate 4800 × 4800 midpoint mesh. `check_study.py` tests the symmetry points, integrated DOS, gap and low-energy Dirac slope. The Fortran `resolved` task samples 1200 transverse momenta at zero energy and 1.5 V. Their mean must agree with the real-energy result to within 10⁻⁶ absolute for gaps of 0, 0.4 and 1 eV. Both ends of the six-gap sweep must reproduce the original spectra, conductivities and currents.
 

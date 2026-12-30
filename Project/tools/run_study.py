@@ -248,6 +248,13 @@ for eta in (1e-4, 1e-5, 1e-6, 1e-7, 1e-9):
     rows.append([eta, 0.75, bias(1.0, nv=1, vmin=0.75, vmax=0.75, eta=eta)[0][1]])
 save("iv_subgap.dat", "eta(eV) V I_ramp(uA)", rows)
 
+# A valid wide spectrum lets the checker replay the old truncated integral without disabling the guard.
+iv = fortran('bias_iv', task_mode='bias', gap_delta=1.0, negf_eta=COHERENT, negf_ramp='atom',
+             negf_nky=800, negf_ne=2001, negf_emin=-1.0, negf_emax=1.0, negf_nv=1, negf_vmin=0.1, negf_vmax=0.1)
+spectrum = np.loadtxt(TMP / 'run_bias_trans.dat')
+save('window.dat', 'V E(eV) T(E,V) T(E,0) full_ramp(uA) full_fixed(uA)',
+     np.column_stack((spectrum, np.broadcast_to(iv[1:], (len(spectrum), 2)))))
+
 # 7. Uniform device: geometric scaling of GL/W versus attenuation by broadening.
 rows = []
 for gap in CASES.values():

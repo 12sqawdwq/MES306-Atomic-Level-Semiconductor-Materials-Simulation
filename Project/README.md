@@ -20,20 +20,20 @@ Each run prints the output files it wrote and one key value. They appear in `Pro
 | KG conductivity | [`tb_kubo.f90`](code/tb_kubo.f90) | `conductivity_kg_pristine`, `conductivity_kg_gapped` | `*_kubo.dat`, column 4: σ in e²/h | Fig. 2a |
 | NEGF conductivity | [`tb_negf.f90`](code/tb_negf.f90) | `conductivity_negf_pristine`, `conductivity_negf_gapped` | `*_channel.dat`, column 3: GL/W in e²/h | Fig. 2b |
 | NEGF transmission, zero bias | [`tb_negf.f90`](code/tb_negf.f90) | same as above | `*_channel.dat`, column 2: T(E) | Eq. 6 |
-| NEGF transmission, 2 V bias | [`tb_exact.f90`](code/tb_exact.f90) | `iv_exact_pristine`, `iv_exact_gapped` | `*_exact_trans.dat`, column 2: T(E,V) | Fig. 5 |
-| I–V | [`tb_exact.f90`](code/tb_exact.f90) | same as above | `*_exact_iv.dat`, columns 4 and 5: ramp and fixed current in µA | Fig. 7, Table 2 |
+| NEGF transmission, 2 V bias | [`tb_exact.f90`](code/tb_exact.f90) | `iv_exact_pristine`, `iv_exact_gapped` | `*_exact_trans.dat`, column 2: T(E,V) | Fig. 6 |
+| I–V | [`tb_exact.f90`](code/tb_exact.f90) | same as above | `*_exact_iv.dat`, columns 4 and 5: ramp and fixed current in µA | Fig. 8, Table 2 |
 | Tunable gap | [`tb_model.f90`](code/tb_model.f90) | `gap_delta` in any input, in eV | | Eq. 1 |
 
 Four more inputs support the report. `doped_leads` gives GL/W near 4/π and a Fano factor near 1/3. `iv_matrix_pristine` and `iv_matrix_gapped` repeat the I–V with the general matrix solver. `check_negf` tests the recursive Green function against inversion of the whole device matrix; it prints its result and writes no file.
 
-Run `./tb_transport examples/resolved.nml` to sample the full transverse zone (Fig. 12). `valley_resolved.dat` contains reduced momentum `ky*a/(2π)` and transmission at `negf_emin` and `negf_vmax`. There are `negf_nky` rows on [0, 1), with no repeated endpoint. The [laboratory record](report/laboratory.tex) includes six terminal captures and source excerpts read directly from `code/`. The [figure and table index](docs/04_coherent_limit_review.md#laboratory-record-and-figure-plan) links the six-gap comparison, bands, DOS, momentum and temperature sweeps to the saved data.
+Run `./tb_transport examples/resolved.nml` to sample the full transverse zone (Fig. 12). `valley_resolved.dat` contains reduced momentum `ky*a/(2π)` and transmission at `negf_emin` and `negf_vmax`. There are `negf_nky` rows on [0, 1), with no repeated endpoint. The [laboratory record](report/laboratory.tex) includes seven terminal captures and source excerpts read directly from `code/`. The [figure and table index](docs/04_coherent_limit_review.md#laboratory-record-and-figure-plan) links the six-gap comparison, bands, DOS, momentum and temperature sweeps and the energy-window test to the saved data.
 
 The header of `main.f90` lists all task modes and their files. The program stops with an error if an input is invalid or if the energy grid does not cover the bias window and band edges. The `negf` task and the inputs `input_pristine.nml` and `input_gap1.0.nml` are finite-broadening **controls**, not the report's results.
 
 To rebuild the figures and the PDF from the saved tables, run from `Project` with Gnuplot and pdfLaTeX:
 
 ```bash
-for n in $(seq 1 18); do gnuplot -c tools/study.gp "$n"; done
+for n in $(seq 1 19); do gnuplot -c tools/study.gp "$n"; done
 cd report && pdflatex -halt-on-error report.tex && pdflatex -halt-on-error report.tex
 ```
 

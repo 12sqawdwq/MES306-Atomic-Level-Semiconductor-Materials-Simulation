@@ -11,12 +11,13 @@ import numpy as np
 NEW = Path(sys.argv[1]).resolve()
 DATA = Path(__file__).resolve().parents[1] / "data"
 CASES = ("pristine", "gapped")
-TABLES = ["kg_neutrality", "contacts", "zener", "onset", "onset_held", "iv_matrix", "iv_subgap", "length",
+TABLES = ["kg_neutrality", "contacts", "zener", "onset", "onset_held", "iv_matrix", "iv_subgap", "window", "length",
           "broadening_1500mV", "bands", "dos", "resolved", "thermal", "gap_sweep"]
 TABLES += [f"{kind}_{case}" for kind in ("trans", "spectra", "iv") for case in CASES]
 TABLES += [f"iv_{case}_25meV" for case in CASES]
 TABLES += [f"kg_{case}_{eta}meV" for case in CASES for eta in ("100", "50", "25", "12.5")]
 G0 = 77.48091729863648  # 2e^2/h in uA/V
+KT = 8.617333262e-5 * 300
 
 
 def fail(message):
@@ -107,10 +108,21 @@ for case, gap in zip(CASES, (0, 1)):
         # Integrate the stored spectrum separately from both solvers.
         spectrum = new[f"spectra_{case}"]
         e, values = spectrum[:, 0], spectrum[:, {1.5: 4, 2.0: 5}[v]]
-        kt = 8.617333262e-5 * 300
-        y = values * (1 / (1 + np.exp((e - v / 2) / kt)) - 1 / (1 + np.exp((e + v / 2) / kt)))
+        y = values * (1 / (1 + np.exp((e - v / 2) / KT)) - 1 / (1 + np.exp((e + v / 2) / KT)))
         check(f"{case} ramp current at {v} V vs its spectrum",
               ratio(G0 * np.sum((y[1:] + y[:-1]) * np.diff(e)) / 2, row[3]), 5e-3)
+window = new['window']
+check('energy grid for window test', abs(window[:, 1] - np.linspace(-1, 1, 2001)), 1e-12)
+check('bias for window test', abs(window[:, 0] - 0.1), 0)
+for reach in (0.32, 1.0):
+    sample = window[abs(window[:, 1]) <= reach]
+    e = sample[:, 1]
+    weight = 1 / (1 + np.exp((e - .05) / KT)) - 1 / (1 + np.exp((e + .05) / KT))
+    y = sample[:, 2:4] * weight[:, None]
+    current = G0 * .001 * np.sum(y[1:] + y[:-1], axis=0) / 2
+    # The narrow reference is the output from the pre-guard Fortran build (3441414).
+    expected = [1.51139e-13, 1.46938e-13] if reach == .32 else window[:, 4:6]
+    check(f'window replay at ±{reach} eV', ratio(current, expected), 1e-5)
 contacts = new["contacts"]
 long = contacts[(contacts[:, 0] == 0) & (contacts[:, 2] == 128)]
 check("pristine GL/W at 128 cells vs 4/pi", ratio(long[:, 5], 4 / np.pi), 0.03)
