@@ -1,6 +1,6 @@
 # MES306TC assessment checklist
 
-For the current report, use the [figure and table index](04_coherent_limit_review.md#laboratory-record-and-figure-plan). Table 1 compares six gaps at matched settings. Appendices C–G trace the calculations to the inputs, Fortran code, terminal output and validation tests. The checklist below records the earlier [M2 controls](03_transport_validation.md), including their finite-broadening currents.
+For the current report, use the [figure and table index](04_coherent_limit_review.md#figure-and-table-index). Table 1 compares six gaps at matched settings. Appendix C holds supporting results and Appendix D the working record. The checklist below records the earlier [M2 controls](03_transport_validation.md), including their finite-broadening currents.
 
 The official brief (`Project for the Assessment.pdf`, kept locally) lists deliverables on page 1 and five equally weighted items on page 2. The checks below are proposed ways to demonstrate correctness, not additional grading rules. Apply each calculation check to both pristine and 1.0 eV gapped graphene.
 

@@ -19,7 +19,7 @@ The `data/` and `data/m2/` tables remain as finite-broadening controls. The curr
 ## Code changes
 
 - The device Green function is built recursively. Cost grows linearly with length, and all 11,032 control values are unchanged.
-- `negf_lead_shift` dopes both leads. `negf_ramp` selects a per-cell (`'layer'`, the control) or atom-resolved (`'atom'`) potential. `task_mode = 'channel'` writes T, GL/W and the Fano factor at bias `negf_vmax`.
+- `negf_lead_shift` dopes both leads. `negf_ramp` selects a per-cell (`'layer'`, the control) or atom-resolved (`'atom'`) potential. `task_mode = 'channel'` writes T, GL/W and the Fano factor at bias `negf_bias`.
 - `negf_nx_lead` and `negf_ny_cell` values other than 1 now stop the run before any output is written (#21).
 - `tb_exact.f90` solves the uniform device without broadening (`task_mode = 'exact'`). `examples/` holds commented inputs for the report's cases, for both materials.
 - Invalid or non-finite settings stop the run. So does an energy grid that does not cover the bias window and band edges, which would return a wrong current.
@@ -42,9 +42,9 @@ The full workflow needs Python 3 with NumPy, GNU Fortran and LAPACK. Tables must
 | 6, 8 | `spectra_*`, `iv_*` | Atom-resolved ramp without broadening (5); 25 meV symbols from the matrix solver (6) |
 | 7 | `zener`, `onset` | Matrix solver at η = 1 µeV (4); solver without broadening (5) |
 
-## Laboratory record and figure plan
+## Figure and table index
 
-The [report](../report/report.pdf) uses `gap_sweep.dat` for Fig. 3 and Table 1. Appendices C–G connect each measurement to the code or input that produced it. The seven terminal captures show the build and inverse check, conductivity examples, valley sampling, two temperatures, the old window error, a rejected input and the final comparison. File stems below refer to [`data/study`](../data/study/).
+File stems refer to [`data/study`](../data/study/). Appendix C of the [report](../report/report.pdf) holds the supporting results and Appendix D the working record.
 
 | Item | Question | Marking item | Evidence |
 |---|---|---|---|
@@ -60,33 +60,23 @@ The [report](../report/report.pdf) uses `gap_sweep.dat` for Fig. 3 and Table 1. 
 | Fig. 10 | Does rescaling by the width collapse the KG curves? | KG conductivity | `kg_*meV` |
 | Fig. 11 | Which quantity is independent of length? | NEGF conductivity | `length` |
 | Fig. 12 | Which transverse modes reach the drain? | Transmission | `resolved` |
-| Fig. 13 | How does partition noise distinguish the conducting modes? | NEGF conductivity | `contacts` |
+| Fig. 13 | How does shot noise distinguish the conducting modes? | NEGF conductivity | `contacts` |
 | Fig. 14 | How does temperature redistribute current? | I–V | `thermal` |
-| Fig. 15 | Is the leakage a broadening effect? | I–V | `iv_subgap`, `broadening_1500mV` |
-| Fig. 16 | What changes with the potential profile? | Transmission and I–V | `zener`, `onset_held` |
-| Fig. 17 | When is the interband onset visible over the background? | I–V | `onset` |
-| Fig. 18 | Which mesh limits accuracy at each bias? | I–V | `iv_matrix`, `iv_pristine`, `iv_gapped` |
-| Fig. 19 | Which current peaks did the narrow window exclude? | I–V | `window` |
+| Fig. 15 | What changes with the potential profile? | Transmission and I–V | `zener`, `onset_held` |
+| Fig. 16 | Is the leakage a broadening effect? | I–V | `iv_subgap`, `broadening_1500mV` |
+| Fig. 17 | Which current peaks did the narrow window exclude? | I–V | `window` |
 | Table 1 | Do all four observables fall at the same rate across six gaps? | All four calculations | `gap_sweep` |
 | Table 2 | How large are the fixed and ramp currents? | I–V | `iv_pristine`, `iv_gapped` |
 | Table 3 | What sets the conductivity scale in each method? | Discussion | Eqs. 3, 6–8 |
 | Table 4 | What do measured gaps imply for a device? | Discussion | Cited measurements and Eqs. 8, 10 |
 | Table 5 | Which independent checks test the solvers? | Methods and code | `check_negf`, `check_study.py` |
-| Table 6 | Which output file and column should be read? | Code | `code/examples` |
-| Table 7 | What does each input control? | Code | `tb_params.f90` |
-| Table 8 | How far do the high-symmetry energies move? | KG mechanism | `bands` |
-| Table 9 | Does the neutral lattice result follow the continuum limit? | KG conductivity | `kg_neutrality` |
-| Table 10 | How does the gap affect noise at two lengths? | NEGF conductivity | `contacts` |
-| Table 11 | Which intervals enter the ramp integral? | I–V | Lead edges in `tb_exact.f90` |
-| Table 12 | Do the two current components compensate? | I–V | `thermal` |
-| Table 13 | Can a stable integral hide a changed spectrum? | Transmission and I–V | `broadening_1500mV` |
-| Table 14 | How large is the error at 1.5 V? | I–V | `iv_matrix`, `iv_pristine`, `iv_gapped` |
+| Table 6 | Which intervals enter the ramp integral? | I–V | Lead edges in `tb_exact.f90` |
+| Table 7 | Can a stable integral hide a changed spectrum? | Transmission and I–V | `broadening_1500mV` |
+| Table 8 | How large is the grid error at 1.5 V? | I–V | `iv_matrix`, `iv_pristine`, `iv_gapped` |
 
-For Fig. 19, the [old Fortran build](https://github.com/12sqawdwq/MES306-Atomic-Level-Semiconductor-Materials-Simulation/commit/3441414) ran `bias` twice at 0.1 V with four cells, a 1 eV gap, an atomic ramp, 300 K, 800 transverse points and η = 1 µeV. Extending the grid from ±0.32 to ±1 eV at a fixed 1 meV step raised the ramp current from 1.51139 × 10⁻¹³ to 4.89110 × 10⁻¹⁰ µA. The current solver rejects the short grid. `run_study.py` saves the full spectrum and both currents in `window.dat`. `check_study.py` integrates the central 641 rows and all 2001 rows separately and compares them with the historical and full-window runs, respectively.
+The Fortran task `bands` evaluates the lattice energies along Γ–M–K–Γ and counts both bands and spins on a 4800 × 4798 midpoint mesh. The task `resolved` samples 1200 transverse momenta at zero energy and 1.5 V; their mean must agree with the solver without broadening within 10⁻⁶ for gaps of 0, 0.4 and 1 eV. `conductance_300K.dat` holds the zero-bias conductivity of the uniform device at 300 K, from the fixed-profile current at 0.1 mV and from the averaged mode count.
 
-`run_study.py` evaluates the lattice energies along Γ–M–K–Γ and counts both bands and spins on a separate 4800 × 4800 midpoint mesh. `check_study.py` tests the symmetry points, integrated DOS, gap and low-energy Dirac slope. The Fortran `resolved` task samples 1200 transverse momenta at zero energy and 1.5 V. Their mean must agree with the real-energy result to within 10⁻⁶ absolute for gaps of 0, 0.4 and 1 eV. Both ends of the six-gap sweep must reproduce the original spectra, conductivities and currents.
-
-The exact solver separates intraband and interband currents at 100–350 K for gaps of 0, 0.1, 0.4 and 1 eV. Only the Fermi occupations change. The checker compares both endpoint gaps at 300 K with the original bias sweep, tests the component sum and requires zero interband current at and below threshold.
+`window.dat` reproduces the missing current of Fig. 17 without the old code: its central 641 rows give the current of the ±0.32 eV grid, which commit 3441414 accepted, and all 2001 rows give the full current.
 
 ## Follow-up checks
 

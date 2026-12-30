@@ -26,14 +26,14 @@ Each run prints the output files it wrote and one key value. They appear in `Pro
 
 Four more inputs support the report. `doped_leads` gives GL/W near 4/π and a Fano factor near 1/3. `iv_matrix_pristine` and `iv_matrix_gapped` repeat the I–V with the general matrix solver. `check_negf` tests the recursive Green function against inversion of the whole device matrix; it prints its result and writes no file.
 
-Run `./tb_transport examples/resolved.nml` to sample the full transverse zone (Fig. 12). `valley_resolved.dat` contains reduced momentum `ky*a/(2π)` and transmission at `negf_emin` and `negf_vmax`. There are `negf_nky` rows on [0, 1), with no repeated endpoint. The [laboratory record](report/laboratory.tex) includes seven terminal captures and source excerpts read directly from `code/`. The [figure and table index](docs/04_coherent_limit_review.md#laboratory-record-and-figure-plan) links the six-gap comparison, bands, DOS, momentum and temperature sweeps and the energy-window test to the saved data.
+Two more tasks support the figures. `examples/bands.nml` writes the bands and the density of states (Fig. 9). `examples/resolved.nml` writes T(ky) over the full transverse zone (Fig. 12) at energy `negf_emin` and bias `negf_bias`. The [working record](report/laboratory.tex) in the report explains the code and two errors found during the project. The [figure and table index](docs/04_coherent_limit_review.md#figure-and-table-index) links every figure to its data.
 
-The header of `main.f90` lists all task modes and their files. The program stops with an error if an input is invalid or if the energy grid does not cover the bias window and band edges. The `negf` task and the inputs `input_pristine.nml` and `input_gap1.0.nml` are finite-broadening **controls**, not the report's results.
+The header of `main.f90` lists all task modes and their files. The program stops with an error if an input is invalid or if the energy grid does not cover the bias window and band edges. It warns if the KG mesh cannot resolve `kg_eta` or if the energy step exceeds kT. Tasks at a single bias read `negf_bias`, which is zero by default; sweeps read `negf_vmin` and `negf_vmax`. The `negf` task and the inputs `input_pristine.nml` and `input_gap1.0.nml` are finite-broadening **controls**, not the report's results.
 
 To rebuild the figures and the PDF from the saved tables, run from `Project` with Gnuplot and pdfLaTeX:
 
 ```bash
-for n in $(seq 1 19); do gnuplot -c tools/study.gp "$n"; done
+for n in $(seq 1 17); do gnuplot -c tools/study.gp "$n"; done
 cd report && pdflatex -halt-on-error report.tex && pdflatex -halt-on-error report.tex
 ```
 
