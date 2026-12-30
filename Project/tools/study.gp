@@ -173,7 +173,7 @@ if (n == 3) {
     }
     set xlabel 'Gap Δ (eV)'; set xrange [-.02:1.02]; set xtics .2
     set yrange [0:1.06]; set ytics .2; set ylabel 'Fraction of pristine value'
-    set title ta('Conductivity at 1 eV'); set key at graph .08,.03 bottom left Left
+    set title ta('Conductivity at 1 eV'); set key at graph .08,.03 bottom left Right
     plot file u 1:($2/pristine[2]) w lp pt 7 lw 1.6 lc rgb B t 'KG', '' u 1:($3/pristine[3]) w lp pt 4 dt 2 lw 1.6 lc rgb R t 'NEGF'
     set title tb('Transmission and current at 1.5 V'); unset ylabel; set key bottom left Right
     plot file u 1:($4/pristine[4]) w lp pt 9 lw 1.6 lc rgb K t 'T(0), ramp', '' u 1:($6/pristine[6]) w lp pt 4 dt 2 lw 1.6 lc rgb B t 'I, fixed', '' u 1:($5/pristine[5]) w lp pt 7 lw 1.6 lc rgb R t 'I, ramp'
@@ -188,7 +188,7 @@ if (n == 4) {
     set title tb('NEGF, gapped uniform device') offset 0,-0.6
     unset logscale; set logscale y; set xrange [0:1.2]; set yrange [1e-15:10]; set ytics 1e-15,1e3,1; set xtics 0.2; set key inside right bottom noreverse Right
     set xlabel 'Fermi energy (eV)'; set ylabel 'Transmission per period' offset 0.6
-    plot D.'trans_gapped.dat' u 1:($5>0?$5:NaN) w l lw 5 lc rgb '#e9b9b3' t 'Open modes, η = 0', '' u 1:2 w l lw 1.6 lc rgb C3 t 'η = 25 meV', \
+    plot D.'trans_gapped.dat' u 1:($5>0?$5:NaN) w l lw 5 lc rgb '#e9b9b3' t 'η = 0', '' u 1:2 w l lw 1.6 lc rgb C3 t 'η = 25 meV', \
          '' u 1:3 w l dt 4 lw 1.6 lc rgb C1 t '1 meV', '' u 1:4 w l dt 2 lw 1.6 lc rgb C2 t '1 μeV'
 }
 if (n == 5) {
@@ -246,7 +246,7 @@ if (n == 8) {
          Q u 1:5 w l dt 2 lw 1.6 lc rgb R t 'Gapped, fixed', Q u 1:4 w l lw 1.8 lc rgb R t 'Gapped, ramp'
     set title tb('Logarithmic scale') offset 0,-0.6
     set logscale y; set yrange [1e-11:1e6]; set format y '10^{%T}'; set ytics 1e2; set key top left Left reverse
-    set arrow 1 from 1, graph 0 to 1, graph 1 nohead dt 3 lw 1.2 lc rgb S
+    set arrow 1 from 1, graph 0 to 1, graph .79 nohead dt 3 lw 1.2 lc rgb S
     set label 1 'eV = Δ' at 1.05,1e-7 left tc rgb K font ',8.5'
     plot P u 1:4 w l lw 1.8 lc rgb B notitle, Q u 1:($1>0.02?$5:NaN) w l dt 2 lw 1.6 lc rgb R notitle, F u 1:($1>0.02?$2:NaN) w l lw 1.8 lc rgb R notitle, \
          D.'iv_gapped_25meV.dat' u 1:3 w p pt 6 ps 0.7 lc rgb R t 'Fixed, η = 25 meV', '' u 1:2 w p pt 5 ps 0.6 lc rgb R t 'Ramp, η = 25 meV'
@@ -280,7 +280,8 @@ if (n==10) {
     }
 }
 if (n==11) {
-    set xlabel 'Length (nm)'; set yrange [0:*]; set title ta('Modes reaching the drain'); set ylabel 'Transmission at 1 eV'; set key right bottom
+    set xrange [0:7.4]
+    set xlabel 'Length (nm)'; set yrange [0:*]; set title ta('Modes reaching the drain'); set ylabel 'Transmission at 1 eV'; set key left bottom
     L(g,e)=sprintf('<awk ''$1==%g && $2==%g && $5==1'' %slength.dat',g,e,D)
     plot for [g=0:1] L(g,1e-6) u ($4/10):6 w lp ls (1+2*g) t (g?'Gapped':'Pristine'), for [g=0:1] L(g,.025) u ($4/10):6 w lp pt 4 dt 3 lc rgb (g?R:B) t (g?'Gapped, 25 meV':'Pristine, 25 meV')
     set title tb('Conductance times L/W'); set ylabel 'GL/W (e²/h)'; unset key
@@ -298,7 +299,8 @@ if (n==13) {
     C(g)=sprintf('<awk ''$1==%g && $2==-1 && $3<=16'' %scontacts.dat',g,D)
     plot for [i=1:4] C(real(word('0 0.1 0.4 1',i))) u ($4/10):6 w lp pt i+3 lc rgb gapcolor(i) t word('0 0.1 0.4 1',i).' eV'
     unset logscale y; set ytics autofreq; set format y '%g'; set title tb('Partition noise'); set ylabel 'Fano factor'; set yrange [0:1.08]; unset key
-    plot 1./3 w l dt 3 lc rgb S, for [i=1:4] C(real(word('0 0.1 0.4 1',i))) u ($4/10):7 w lp pt i+3 lc rgb gapcolor(i)
+    set arrow from graph 0, first 1./3 to graph 1, first 1./3 nohead dt 3 lw 1.8 lc rgb S back
+    plot for [i=1:4] C(real(word('0 0.1 0.4 1',i))) u ($4/10):7 w lp pt i+3 lc rgb gapcolor(i)
 }
 if (n==14) {
     S(g,v)=sprintf('<awk ''$1==%g && $3==%g'' %sthermal.dat',g,v,D)
