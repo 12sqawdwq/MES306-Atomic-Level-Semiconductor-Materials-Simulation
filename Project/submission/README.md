@@ -37,7 +37,7 @@ On the university cluster the system Python has no NumPy, so load a module that 
 
 ```bash
 module load anaconda3/2022.10
-cd Project/code && sbatch run_hpc.sh
+cd Project/code && sbatch run_hpc.sh          # about 4 minutes on 16 cores
 ```
 
 ## Contents
