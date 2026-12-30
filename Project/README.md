@@ -108,7 +108,7 @@ Expect gaps of 0 and 1 eV, respectively. On the cluster, reserve full runs for c
 
 ## Run the same validation in one Slurm job
 
-Submit from `Project/code` with `sbatch run_hpc.sh`. The job requests one 16-thread task on `cpu8358` for up to one hour. `26cores` is the course account's QoS, not the requested CPU count. Override `--partition` and `--qos` at submission if your allocation differs.
+Load a Python with NumPy first (`module load anaconda3/2022.10`), then submit from `Project/code` with `sbatch run_hpc.sh`. The job requests one 16-thread task on `cpu8358` for up to one hour. `26cores` is the course account's QoS, not the requested CPU count. Override `--partition` and `--qos` at submission if your allocation differs.
 
 The job builds with LAPACK in a new `Project/runs/<job-id>/code` directory, then runs `input_pristine.nml` and `input_gap1.0.nml` sequentially. Their relative output paths now point to the job's own `data` directory. Do not run the original inputs directly from `Project/code` unless you intend to replace the baseline.
 

@@ -31,7 +31,13 @@ This also needs LAPACK and Python 3.6 or later with NumPy. It rebuilds the code,
 
 ```bash
 bash Project/code/run_hpc.sh --local          # about 20 minutes on four cores
-cd Project/code && sbatch run_hpc.sh          # on the university cluster
+```
+
+On the university cluster the system Python has no NumPy, so load a module that has it before submitting:
+
+```bash
+module load anaconda3/2022.10
+cd Project/code && sbatch run_hpc.sh
 ```
 
 ## Contents
