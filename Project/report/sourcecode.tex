@@ -1,7 +1,7 @@
 \clearpage
 \section{Source code}
 \label{sec:source}
-This appendix lists all code behind the results, read directly from the source files. The Fortran modules appear in the order in which they are compiled. The same files, with the stored tables for the tests, are online:
+This appendix lists the complete Fortran program, its build script and its inputs. They are read directly from the source files and are sufficient to compute every result in this report. \texttt{bash run\_all.sh} builds the program, writes all tables and compares the numbers quoted here with the calculated ones; it needs only GNU Fortran. The repository below holds the same files, the stored tables, the Python tests and the Gnuplot script for the figures:
 \begin{center}\url{https://github.com/12sqawdwq/MES306-Graphene-Transport-Code}\end{center}
 \lstdefinestyle{full}{basicstyle=\ttfamily\fontsize{7}{8}\selectfont,commentstyle=\color{ink},numbers=left,numberstyle=\fontsize{5}{8}\selectfont\color{gray},numbersep=4pt,xleftmargin=12pt,xrightmargin=0pt,backgroundcolor={},breakindent=12pt,aboveskip=2pt,belowskip=8pt,
 literate={η}{{$\eta$}}1 {σ}{{$\sigma$}}1 {Δ}{{$\Delta$}}1 {Γ}{{$\Gamma$}}1 {π}{{$\pi$}}1 {μ}{{$\mu$}}1 {µ}{{$\mu$}}1 {ħ}{{$\hbar$}}1 {√}{{$\surd$}}1 {²}{{$^2$}}1 {×}{{$\times$}}1 {±}{{$\pm$}}1 {−}{{$-$}}1 {–}{{--}}1}
@@ -16,12 +16,16 @@ literate={η}{{$\eta$}}1 {σ}{{$\sigma$}}1 {Δ}{{$\Delta$}}1 {Γ}{{$\Gamma$}}1 {
 \file{code/tb_kubo.f90}{[90]Fortran}{Kubo--Greenwood conductivity.}
 \file{code/tb_negf.f90}{[90]Fortran}{NEGF conductivity, transmission and current.}
 \file{code/tb_exact.f90}{[90]Fortran}{Transmission and current without broadening.}
+\file{code/tb_study.f90}{[90]Fortran}{Every calculation behind the report, and its closed forms.}
+\file{code/tb_claims.f90}{[90]Fortran}{Quoted numbers recomputed from the tables.}
 \file{code/main.f90}{[90]Fortran}{Task selection.}
-\subsection{Build and cluster scripts}
-\file{code/build.sh}{plain}{}
-\file{code/run_hpc.sh}{plain}{}
+\subsection{Build and run scripts}
+\file{code/build.sh}{plain}{Builds \texttt{tb\_transport}.}
+\file{code/run_all.sh}{plain}{Runs everything, on any machine or as a Slurm job.}
 \subsection{Input files}
 \begin{multicols}{2}
+\infile{study.nml}
+\infile{claims.nml}
 \infile{examples/conductivity_kg_pristine.nml}
 \infile{examples/conductivity_kg_gapped.nml}
 \infile{examples/conductivity_negf_pristine.nml}
@@ -34,13 +38,4 @@ literate={η}{{$\eta$}}1 {σ}{{$\sigma$}}1 {Δ}{{$\Delta$}}1 {Γ}{{$\Gamma$}}1 {
 \infile{examples/resolved.nml}
 \infile{examples/bands.nml}
 \infile{examples/check_negf.nml}
-\infile{input_pristine.nml}
-\infile{input_gap1.0.nml}
 \end{multicols}
-\subsection{Python: running and testing the cases}
-\file{tools/run_study.py}{plain}{Runs every case and writes the tables.}
-\file{tools/check_study.py}{plain}{Tests the tables against closed forms and stored values.}
-\file{tools/check_convergence.py}{plain}{Grid refinement of the control inputs.}
-\file{tools/compare_baseline.py}{plain}{Comparison with the first control tables.}
-\subsection{Gnuplot: figures}
-\file{tools/study.gp}{plain}{}

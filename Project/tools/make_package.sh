@@ -8,7 +8,7 @@ tmp=$(mktemp -d)
 trap 'rm -rf "$tmp"' EXIT
 tools=Project/tools
 git archive "$commit" Project/code Project/data Project/figures/study Project/report \
-  "$tools"/{run_study,check_study,check_convergence,compare_baseline}.py "$tools/study.gp" \
+  "$tools"/{check_study,check_convergence,compare_baseline}.py "$tools/study.gp" \
   Project/submission/README.md | tar -x -C "$tmp"
 mv "$tmp/Project/submission/README.md" "$tmp/Project/README.md"
 rmdir "$tmp/Project/submission"

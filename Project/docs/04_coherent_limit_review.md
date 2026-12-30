@@ -28,19 +28,19 @@ The `data/` and `data/m2/` tables remain as finite-broadening controls. The curr
 
 ## Reproduce
 
-`run_hpc.sh` runs the controls, then [`run_study.py`](../tools/run_study.py) and [`check_study.py`](../tools/check_study.py). The study tables are in [`data/study`](../data/study/). The [README](../README.md#get-the-reports-results) gives the commands.
+`run_hpc.sh` runs the controls, then [`run_all.sh`](../code/run_all.sh) and [`check_study.py`](../tools/check_study.py). The study tables are in [`data/study`](../data/study/). The [README](../README.md#get-the-reports-results) gives the commands.
 
 The full workflow needs Python 3 with NumPy, GNU Fortran and LAPACK. Tables must match the saved ones to a relative 10⁻⁵. An absolute floor of 10⁻¹³ applies only to tables that hold transmission through closed channels. Removing a table, changing one current by 0.1%, inserting a NaN or shifting one voltage each makes `check_study.py` exit with an error.
 
-| Report figure | Tables in `data/study` | Settings (section of `run_study.py`) |
+| Report figure | Tables in `data/study` | Settings (see `tb_study.f90`) |
 |---|---|---|
 | 1 | none | Schematic |
-| 2 | `kg_*_50meV`, `trans_*` | 750² mesh; uniform four-cell device, 8000 transverse points (1, 2) |
+| 2 | `kg_*_50meV`, `trans_*` | 750² mesh; uniform four-cell device, 8000 transverse points |
 | 3 | `gap_sweep` | Six gaps, conductivities at 1 eV and transport at 1.5 V, divided by pristine values |
-| 4 | `kg_neutrality`, `trans_gapped` | 3000² mesh below η = 50 meV (1, 2) |
-| 5 | `contacts` | Doped leads, 4 to 128 cells, η = 1 µeV (3) |
-| 6, 8 | `spectra_*`, `iv_*` | Atom-resolved ramp without broadening (5); 25 meV symbols from the matrix solver (6) |
-| 7 | `zener`, `onset` | Matrix solver at η = 1 µeV (4); solver without broadening (5) |
+| 4 | `kg_neutrality`, `trans_gapped` | 3000² mesh below η = 50 meV |
+| 5 | `contacts` | Doped leads, 4 to 128 cells, η = 1 µeV |
+| 6, 8 | `spectra_*`, `iv_*` | Atom-resolved ramp without broadening; 25 meV symbols from the matrix solver |
+| 7 | `zener`, `onset` | Matrix solver at η = 1 µeV; solver without broadening |
 
 ## Figure and table index
 

@@ -1,0 +1,6 @@
+! Every table behind the report. The settings of each case are in tb_study.f90.
+! run_all.sh replaces the folder, so that the stored tables are kept.
+&sim_params
+  task_mode  = 'study'
+  out_prefix = '../data/study/'
+/

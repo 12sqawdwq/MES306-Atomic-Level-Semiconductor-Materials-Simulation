@@ -1,6 +1,6 @@
 # MES306TC project: conductivity, transmission and I–V of gapped graphene
 
-The report is `report/report.pdf`; its Appendix E lists the code. The source files are in `code/` and `tools/`. Commands in the report and here start from the folder that contains `Project/`.
+The report is `report/report.pdf`; its Appendix E lists the Fortran program. The source files are in `code/`. Commands in the report and here start from the folder that contains `Project/`.
 
 ## Build and run
 
@@ -25,9 +25,19 @@ Each input in `code/examples` is one case. The program prints a key value and th
 
 Other inputs: `bands` (Fig. 9), `resolved` (Fig. 12), `doped_leads` (Fig. 5), `iv_matrix_*` (the I–V with the matrix solver) and `check_negf` (test of the recursion). `main.f90` lists all tasks. `input_pristine.nml` and `input_gap1.0.nml` are coarse controls with 25 meV broadening, not the source of the report's results.
 
-## Repeat every calculation
+## Compute every result
 
-This also needs LAPACK and Python 3.6 or later with NumPy. It rebuilds the code, computes every table and compares it with the stored one. Results go to a new folder in `Project/runs`; read `summary.md` there.
+```bash
+bash Project/code/run_all.sh
+```
+
+This needs only GNU Fortran and takes about 20 minutes on four cores. It builds the program, writes every table behind the report to `Project/runs/study`, recomputes the numbers quoted in the report from them and prints both values side by side. A number that differs stops the run with an error. On the university cluster, submit the same script from `Project/code` with `sbatch run_all.sh`.
+
+To check the quoted numbers against the stored tables in a second, run `./tb_transport claims.nml` in `Project/code` after building.
+
+## Independent test with Python
+
+This also needs LAPACK and Python 3.6 or later with NumPy. It repeats the calculation above and the control runs, and a separate script compares all tables with the stored ones and with closed forms. Results go to a new folder in `Project/runs`; read `summary.md` there.
 
 ```bash
 bash Project/code/run_hpc.sh --local          # about 20 minutes on four cores
@@ -44,9 +54,9 @@ cd Project/code && sbatch run_hpc.sh          # about 4 minutes on 16 cores
 
 | Folder | Contents |
 |---|---|
-| `code/` | Fortran source, build and cluster scripts, inputs |
+| `code/` | Fortran source, build and run scripts, inputs |
 | `data/study/` | Tables behind the report |
 | `data/`, `data/m2/` | Control tables with finite broadening |
 | `figures/study/` | Figures, drawn by `tools/study.gp` with Gnuplot |
 | `report/` | Report and its LaTeX source |
-| `tools/` | Scripts that run the cases, test the tables and draw the figures |
+| `tools/` | Python tests and the Gnuplot script for the figures |

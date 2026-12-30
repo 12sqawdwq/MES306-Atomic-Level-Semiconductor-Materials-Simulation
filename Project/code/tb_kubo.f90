@@ -6,17 +6,17 @@ module tb_kubo
 
 contains
 
-  subroutine run_kubo_greenwood(cfg)
+  subroutine kubo_spectrum(cfg, egrid, sig_xx, sig_yy)
+    ! Conductivity in e^2/h on the energy grid of cfg.
     type(sim_config_t), intent(in) :: cfg
+    real(dp), intent(out) :: egrid(cfg%kg_ne), sig_xx(cfg%kg_ne), sig_yy(cfg%kg_ne)
 
     real(dp) :: a1(2), a2(2), b1(2), b2(2), delta(2, 3), area_uc
-    real(dp), allocatable :: egrid(:), sig_xx(:), sig_yy(:)
-    integer :: ix, iy, ie, nkx, nky, ne, nktot, iunit
-    real(dp) :: kvec(2), w(2), eta, de, e0, d1, d2, pref_e2h, e2h_si, spacing
+    integer :: ix, iy, ie, nkx, nky, ne, nktot
+    real(dp) :: kvec(2), w(2), eta, de, e0, d1, d2, pref_e2h, spacing
     complex(dp) :: H(2, 2), dHx(2, 2), dHy(2, 2), U(2, 2)
     complex(dp) :: Vx(2, 2), Vy(2, 2)
     real(dp) :: vx2(2, 2), vy2(2, 2), c_xx, c_yy
-    character(len=256) :: fname
 
     nkx = cfg%kg_nkx
     nky = cfg%kg_nky
@@ -24,7 +24,6 @@ contains
     ne  = cfg%kg_ne
     eta = cfg%kg_eta
 
-    allocate(egrid(ne), sig_xx(ne), sig_yy(ne))
     if (ne > 1) then
       de = (cfg%kg_emax - cfg%kg_emin) / real(ne - 1, dp)
     else
@@ -80,10 +79,19 @@ contains
 
     ! g_s = 2 (spin degeneracy), pi * e^2 / hbar = 2 * pi^2 * (e^2/h)
     pref_e2h = 4.0_dp * PI**2 / (real(nktot, dp) * area_uc)
-    e2h_si = E_CHARGE**2 / H_PLANCK
-
     sig_xx = sig_xx * pref_e2h
     sig_yy = sig_yy * pref_e2h
+  end subroutine kubo_spectrum
+
+  subroutine run_kubo_greenwood(cfg)
+    type(sim_config_t), intent(in) :: cfg
+    real(dp) :: egrid(cfg%kg_ne), sig_xx(cfg%kg_ne), sig_yy(cfg%kg_ne), e2h_si
+    integer :: ie, ne, iunit
+    character(len=600) :: fname
+
+    ne = cfg%kg_ne
+    e2h_si = E_CHARGE**2 / H_PLANCK
+    call kubo_spectrum(cfg, egrid, sig_xx, sig_yy)
 
     fname = trim(cfg%out_prefix) // '_kubo.dat'
     open(newunit=iunit, file=trim(fname), status='replace', action='write')
@@ -96,8 +104,6 @@ contains
     print '(A,A)', 'Kubo-Greenwood written: ', trim(fname)
     print '(A,2ES14.6,A)', '  at mid-grid (e^2/h) : ', sig_xx((ne + 1) / 2), sig_yy((ne + 1) / 2), ' e^2/h'
     print '(A,2ES12.4,A)', '  max sigma (S)       : ', maxval(sig_xx) * e2h_si, maxval(sig_yy) * e2h_si, ' S'
-
-    deallocate(egrid, sig_xx, sig_yy)
   end subroutine run_kubo_greenwood
 
 end module tb_kubo

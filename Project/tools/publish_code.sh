@@ -11,7 +11,7 @@ git clone -q "$url" "$tmp/repo"
 git -C "$tmp/repo" rm -rq --ignore-unmatch .
 tools=Project/tools
 git archive "$commit" Project/code Project/data \
-  "$tools"/{run_study,check_study,check_convergence,compare_baseline}.py "$tools/study.gp" \
+  "$tools"/{check_study,check_convergence,compare_baseline}.py "$tools/study.gp" \
   Project/submission/CODE_README.md | tar -x -C "$tmp/repo" --strip-components=1
 mv "$tmp/repo/submission/CODE_README.md" "$tmp/repo/README.md"
 rmdir "$tmp/repo/submission"

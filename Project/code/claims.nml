@@ -1,0 +1,5 @@
+! Recompute the numbers quoted in the report from the tables in this folder.
+&sim_params
+  task_mode  = 'claims'
+  out_prefix = '../data/study/'
+/

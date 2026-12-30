@@ -12,7 +12,8 @@ NEW = Path(sys.argv[1]).resolve()
 DATA = Path(__file__).resolve().parents[1] / "data"
 CASES = ("pristine", "gapped")
 TABLES = ["kg_neutrality", "contacts", "zener", "onset", "onset_held", "iv_matrix", "iv_subgap", "window", "length",
-          "broadening_1500mV", "bands", "dos", "resolved", "thermal", "gap_sweep", "conductance_300K"]
+          "broadening_1500mV", "bands", "dos", "resolved", "thermal", "gap_sweep", "conductance_300K",
+          "kg_coarse_mesh", "grid_control", "onset_determinants", "material_scales", "method_scales"]
 TABLES += [f"{kind}_{case}" for kind in ("trans", "spectra", "iv") for case in CASES]
 TABLES += [f"iv_{case}_25meV" for case in CASES]
 TABLES += [f"kg_{case}_{eta}meV" for case in CASES for eta in ("100", "50", "25", "12.5")]

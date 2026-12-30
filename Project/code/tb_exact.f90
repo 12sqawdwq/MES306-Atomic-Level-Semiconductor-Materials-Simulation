@@ -10,7 +10,7 @@ module tb_exact
   use tb_negf,   only: potential_fraction, fermi_window
   implicit none
   private
-  public :: run_exact
+  public :: run_exact, exact_currents, exact_spectrum, threshold_determinant
 
   integer, parameter :: NQ = 80            ! quadrature points per dimension
   real(dp), parameter :: BIG = 1.0e100_dp  ! rescale determinants beyond this size
@@ -18,51 +18,71 @@ module tb_exact
 
 contains
 
-  subroutine run_exact(cfg)
-    ! Currents for the ramp (split into inter- and intraband parts) and the fixed
-    ! profile, then the ramp spectrum T(E) at bias negf_vmax.
+  function exact_currents(cfg, v) result(current)
+    ! Currents in uA at bias v: interband and intraband parts of the ramp, their
+    ! sum, the fixed profile and the leading law just above threshold.
     type(sim_config_t), intent(in) :: cfg
-    real(dp) :: node(NQ), weight(NQ), v, m, kt, inter, intra, fixed, edge, energy
-    integer :: iv, ie, iunit
+    real(dp), intent(in) :: v
+    real(dp) :: current(5), node(NQ), weight(NQ), m, kt, inter, intra, fixed, edge
 
     if (abs(cfg%negf_lead_shift) > 0.0_dp) error stop "task 'exact' supports undoped leads only: set negf_lead_shift = 0"
     call sine_quadrature(node, weight)
     m = 0.5_dp * abs(cfg%gap_delta)
     kt = KB_EV * cfg%temp_k
-    inter = 0.0_dp
-    intra = 0.0_dp
-    fixed = 0.0_dp
+    ! Interband: valence band of one lead against conduction band of the other.
+    edge = max(0.0_dp, 0.5_dp * abs(v) - m)
+    inter = window_integral(cfg, v, v, -edge, edge, kt, node, weight)
+    ! Intraband: energies beyond both band edges, reached only by thermal tails.
+    edge = 0.5_dp * abs(v) + m
+    intra = window_integral(cfg, v, v, edge, edge + TAIL_KT * kt, kt, node, weight) &
+          + window_integral(cfg, v, v, -edge - TAIL_KT * kt, -edge, kt, node, weight)
+    ! Fixed profile: split at the chemical potential, where f_L - f_R is steep.
+    edge = max(m, 0.5_dp * abs(v))
+    fixed = window_integral(cfg, 0.0_dp, v, m, edge, kt, node, weight) &
+          + window_integral(cfg, 0.0_dp, v, -edge, -m, kt, node, weight) &
+          + window_integral(cfg, 0.0_dp, v, edge, edge + TAIL_KT * kt, kt, node, weight) &
+          + window_integral(cfg, 0.0_dp, v, -edge - TAIL_KT * kt, -edge, kt, node, weight)
+    if (.not. ieee_is_finite(inter + intra + fixed)) error stop 'Non-finite current'
+    current = 1.0e6_dp * [inter, intra, inter + intra, fixed, onset_law(cfg, v)]
+  end function exact_currents
+
+  function exact_spectrum(cfg, v, energy) result(t)
+    ! Ramp transmission at bias v on the given energies.
+    type(sim_config_t), intent(in) :: cfg
+    real(dp), intent(in) :: v, energy(:)
+    real(dp) :: t(size(energy)), node(NQ), weight(NQ)
+    integer :: i
+
+    call sine_quadrature(node, weight)
+    do i = 1, size(energy)
+      t(i) = mean_transmission(cfg, energy(i), v, node, weight)
+    end do
+  end function exact_spectrum
+
+  subroutine run_exact(cfg)
+    ! Current sweep, then the ramp spectrum T(E) at bias negf_vmax.
+    type(sim_config_t), intent(in) :: cfg
+    real(dp) :: v, current(5), energy(cfg%negf_ne), t(cfg%negf_ne)
+    integer :: iv, ie, iunit
+
+    current = 0.0_dp
     open(newunit=iunit, file=trim(cfg%out_prefix)//'_exact_iv.dat', status='replace', action='write')
     write(iunit, '(A)') '# V(V) I_interband(uA) I_intraband(uA) I_ramp(uA) I_fixed(uA) onset_law(uA)'
     do iv = 1, cfg%negf_nv
       v = cfg%negf_vmin + (iv - 1) * (cfg%negf_vmax - cfg%negf_vmin) / max(1, cfg%negf_nv - 1)
-      ! Interband: valence band of one lead against conduction band of the other.
-      edge = max(0.0_dp, 0.5_dp * abs(v) - m)
-      inter = window_integral(cfg, v, v, -edge, edge, kt, node, weight)
-      ! Intraband: energies beyond both band edges, reached only by thermal tails.
-      edge = 0.5_dp * abs(v) + m
-      intra = window_integral(cfg, v, v, edge, edge + TAIL_KT * kt, kt, node, weight) &
-            + window_integral(cfg, v, v, -edge - TAIL_KT * kt, -edge, kt, node, weight)
-      ! Fixed profile: split at the chemical potential, where f_L - f_R is steep.
-      edge = max(m, 0.5_dp * abs(v))
-      fixed = window_integral(cfg, 0.0_dp, v, m, edge, kt, node, weight) &
-            + window_integral(cfg, 0.0_dp, v, -edge, -m, kt, node, weight) &
-            + window_integral(cfg, 0.0_dp, v, edge, edge + TAIL_KT * kt, kt, node, weight) &
-            + window_integral(cfg, 0.0_dp, v, -edge - TAIL_KT * kt, -edge, kt, node, weight)
-      if (.not. ieee_is_finite(inter + intra + fixed)) error stop 'Non-finite current'
-      write(iunit, '(ES24.15E3, 5ES18.9E3)') v, 1.0e6_dp * [inter, intra, inter + intra, fixed, onset_law(cfg, v)]
+      current = exact_currents(cfg, v)
+      write(iunit, '(ES24.15E3, 5ES18.9E3)') v, current
     end do
     close(iunit)
 
+    energy = [(cfg%negf_emin + (ie - 1) * (cfg%negf_emax - cfg%negf_emin) / max(1, cfg%negf_ne - 1), ie = 1, cfg%negf_ne)]
+    t = exact_spectrum(cfg, cfg%negf_vmax, energy)
     open(newunit=iunit, file=trim(cfg%out_prefix)//'_exact_trans.dat', status='replace', action='write')
     write(iunit, '(A,F9.5,A)') '# E(eV) T(E,V) at V = ', cfg%negf_vmax, ' V'
-    do ie = 1, cfg%negf_ne
-      energy = cfg%negf_emin + (ie - 1) * (cfg%negf_emax - cfg%negf_emin) / max(1, cfg%negf_ne - 1)
-      write(iunit, '(F14.8, ES18.9E3)') energy, mean_transmission(cfg, energy, cfg%negf_vmax, node, weight)
-    end do
+    write(iunit, '(F14.8, ES18.9E3)') (energy(ie), t(ie), ie = 1, cfg%negf_ne)
     close(iunit)
     print '(A,A)', 'Written: ', trim(cfg%out_prefix)//'_exact_iv.dat and _exact_trans.dat'
-    print '(A,F7.3,A,2ES14.5,A)', '  at V = ', v, ' V, ramp / fixed current: ', 1e6_dp*(inter + intra), 1e6_dp*fixed, ' uA'
+    print '(A,F7.3,A,2ES14.5,A)', '  at V = ', v, ' V, ramp / fixed current: ', current(3:4), ' uA'
   end subroutine run_exact
 
   function window_integral(cfg, v_bands, v_mu, lower, upper, kt, node, weight) result(current)
@@ -172,20 +192,32 @@ contains
   function onset_law(cfg, v) result(current)
     ! Leading interband current just above threshold, delta = e|V| - gap > 0:
     !   I = (2e/h) 8 tanh(m/2kT) delta^(5/2) / (15 sqrt(3) t sqrt(m) D^2)
-    ! D is the determinant of H/t at E = 0, b = t, e|V| = gap. One lead edge sits
-    ! on the end sites for one polarity, which removes both end sites from D.
     type(sim_config_t), intent(in) :: cfg
     real(dp), intent(in) :: v
-    real(dp) :: current, m, t, delta, det_old, det, det_new, v0, log_scale
-    integer :: ix, i, site, n
-    logical :: trimmed
+    real(dp) :: current, m, t, delta, det, log_scale
 
     current = 0.0_dp
     m = 0.5_dp * abs(cfg%gap_delta)
     t = abs(cfg%t_hop)
     delta = abs(v) - 2.0_dp * m
     if (m <= 0.0_dp .or. delta <= 0.0_dp) return
-    v0 = sign(2.0_dp * m, v)
+    call threshold_determinant(cfg, v, det, log_scale)
+    current = sign(1.0_dp, v) * G0_SI * 8.0_dp * tanh(m / (2.0_dp * KB_EV * cfg%temp_k)) * delta**2.5_dp &
+              / (15.0_dp * sqrt(3.0_dp) * t * sqrt(m) * det**2) * exp(-2.0_dp * log_scale)
+  end function onset_law
+
+  subroutine threshold_determinant(cfg, v, det, log_scale)
+    ! D = det * exp(log_scale): determinant of H/t at E = 0, b = t, e|V| = gap, for
+    ! the polarity of v. One lead edge sits on the end sites for one polarity,
+    ! which removes both end sites from D.
+    type(sim_config_t), intent(in) :: cfg
+    real(dp), intent(in) :: v
+    real(dp), intent(out) :: det, log_scale
+    real(dp) :: det_old, det_new, v0
+    integer :: ix, i, site, n
+    logical :: trimmed
+
+    v0 = sign(abs(cfg%gap_delta), v)
     trimmed = v * cfg%gap_delta > 0.0_dp
     n = 4 * cfg%negf_nx_dev
     det_old = 0.0_dp
@@ -196,7 +228,7 @@ contains
         site = 4 * (ix - 1) + i
         if (trimmed .and. (site == 1 .or. site == n)) cycle
         det_new = (0.5_dp * merge(1, -1, mod(i, 2) == 1) * cfg%gap_delta + v0 * potential_fraction(cfg, ix, i)) &
-                  / t * det - det_old
+                  / abs(cfg%t_hop) * det - det_old
         det_old = det
         det = det_new
         if (abs(det) > BIG) then
@@ -206,9 +238,7 @@ contains
         end if
       end do
     end do
-    current = sign(1.0_dp, v) * G0_SI * 8.0_dp * tanh(m / (2.0_dp * KB_EV * cfg%temp_k)) * delta**2.5_dp &
-              / (15.0_dp * sqrt(3.0_dp) * t * sqrt(m) * det**2) * exp(-2.0_dp * log_scale)
-  end function onset_law
+  end subroutine threshold_determinant
 
   subroutine sine_quadrature(node, weight)
     ! Gauss-Legendre points s mapped by x = sin(pi s/2), which resolves the

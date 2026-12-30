@@ -6,6 +6,7 @@ module tb_negf
   implicit none
   private
   public :: run_negf_transport, verify_recursion, potential_fraction, fermi_window, run_resolved
+  public :: compute_negf_transmission, channel_transmission, landauer_current
 
 contains
 
@@ -266,7 +267,7 @@ contains
     real(dp) :: v, dv, current, fixed, window
     real(dp) :: aspect_ratio, g_si, g_g0, sig_si, sig_e2h
     integer :: ie, iv, iunit, nx, spectra
-    character(len=256) :: fname, fname_cond, fname_iv
+    character(len=600) :: fname, fname_cond, fname_iv
 
     if (cfg%task_mode == 'channel') then
       call run_channel(cfg)

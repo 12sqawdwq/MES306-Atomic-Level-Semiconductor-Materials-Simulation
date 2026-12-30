@@ -2,7 +2,6 @@
 \captionsetup{hypcap=false}
 \newcommand{\experiment}[1]{\subsection{#1}}
 \newcommand{\plate}[3]{\begin{figure}[htbp]\centering\includegraphics[width=\linewidth]{../figures/study/fig#1.pdf}\caption{#2}\label{#3}\end{figure}}
-\newcommand{\source}[3]{\par\noindent\begin{minipage}{\linewidth}\lstinputlisting[firstline=#2,lastline=#3]{../code/#1}\end{minipage}\par}
 \section{Further results}
 \subsection{Bands and density of states}
 Choose the first A--B bond as phase origin. For reciprocal fractions $(x,y)$ the other two bond phases are $2\pi x$ and $-2\pi y$, so $|f|=|1+e^{2\pi ix}+e^{-2\pi iy}|$. At $\Gamma$ all three bonds add in phase, at $M$ their sum has unit magnitude, and at $K$ they cancel. The pristine energies there are $3|t|$, $|t|$ and zero (Fig.~\ref{fig:valley}a). A gap of 1~eV moves them to 8.115, 2.746 and 0.5~eV: the mass matters only where $|tf|$ is small.
@@ -80,17 +79,14 @@ bash build.sh
 
 \subsection{The KG sum in Fortran}
 \label{sec:kgcode}
-\source{tb_kubo.f90}{61}{72}
 
-\texttt{U} holds the eigenvectors and \texttt{dHx} is $\partial H/\partial k_x$ from its analytic derivative, so \texttt{vx2} contains the squared velocity elements in the band basis. The factor 2 counts the two equal interband terms. Spin enters once, in the prefactor. The zone sum already includes both valleys. The prefactor has units of 1/area, the matrix elements $(\text{energy}\times\text{length})^2$ and the Lorentzians 1/energy$^2$, which leaves a pure number times $e^2/h$. The program warns if $\eta$ is smaller than the level spacing of the mesh: with $60^2$ points and $\eta=1$~meV the pristine sum gives 28059 instead of 1.27~$\eh$.
+In \path{tb_kubo.f90} (Appendix~\ref{sec:source}), \texttt{U} holds the eigenvectors and \texttt{dHx} is $\partial H/\partial k_x$ from its analytic derivative, so \texttt{vx2} contains the squared velocity elements in the band basis. The factor 2 counts the two equal interband terms. Spin enters once, in the prefactor. The zone sum already includes both valleys. The prefactor has units of 1/area, the matrix elements $(\text{energy}\times\text{length})^2$ and the Lorentzians 1/energy$^2$, which leaves a pure number times $e^2/h$. The program warns if $\eta$ is smaller than the level spacing of the mesh: with $60^2$ points and $\eta=1$~meV the pristine sum gives 28059 instead of 1.27~$\eh$.
 
 \subsection{The recursion in Fortran}
 \label{sec:recursion}
 \label{sec:surface}
-\source{tb_negf.f90}{141}{143}
-\source{tb_negf.f90}{153}{157}
 
-\texttt{g\_i} still holds the previous slice when the product with \texttt{H10} and \texttt{H01} is formed; this term carries the reflection from the part already built. Every inversion is $4\times4$. The check task instead inverts the whole device matrix and compares each transmission before any average, so errors cannot cancel. Both paths share the same lead self-energies. An error there would pass this test, and the mode count of Eq.~(\ref{eq:modes}) and the solver without broadening are needed to exclude it.
+In \texttt{channel\_transmission} of \path{tb_negf.f90}, \texttt{g\_i} still holds the previous slice when the product with \texttt{H10} and \texttt{H01} is formed; this term carries the reflection from the part already built. Every inversion is $4\times4$. The check task instead inverts the whole device matrix and compares each transmission before any average, so errors cannot cancel. Both paths share the same lead self-energies. An error there would pass this test, and the mode count of Eq.~(\ref{eq:modes}) and the solver without broadening are needed to exclude it.
 
 \subsection{Which energies carry current}
 \label{sec:windows}
@@ -107,7 +103,7 @@ Valence to valence & $E<-U-m$ & $E<-1.25$\\\bottomrule
 
 \subsection{A stable current that was wrong}
 \plate{16}{Left: the gapped atomic ramp below threshold. Right: the per-cell control above threshold, holding the grid at 2000 transverse points and 401 energies. Each panel varies only the imaginary energy within each series.}{fig:leakage}
-\topic{Two separate tests.}With $\eta=25$ meV and a per-cell ramp, doubling the transverse sampling or halving the energy step changed the gapped currents at the common test voltages by less than $1.5\times10^{-7}\uA$ (tables in \path{data/m2}). Yet the same control gave $0.026\uA$ at 0.75 V. Grid refinement cannot expose a spurious contribution set by $\eta$. Figure~\ref{fig:leakage}a uses the atomic ramp at 0.75 V and holds the grid at $2000\times401$ while reducing $\eta$ from 100 $\mu$eV to 1 neV. The current initially falls in proportion to $\eta$. At this bias the real-energy solver gives zero interband current.
+\topic{Two separate tests.}With $\eta=25$ meV and a per-cell ramp, doubling the transverse sampling or halving the energy step changed the gapped currents at the common test voltages by less than $1.5\times10^{-7}\uA$ (\path{grid_control.dat}). Yet the same control gave $0.026\uA$ at 0.75 V. Grid refinement cannot expose a spurious contribution set by $\eta$. Figure~\ref{fig:leakage}a uses the atomic ramp at 0.75 V and holds the grid at $2000\times401$ while reducing $\eta$ from 100 $\mu$eV to 1 neV. The current initially falls in proportion to $\eta$. At this bias the real-energy solver gives zero interband current.
 
 \topic{Why the slope changes.}Where one lead is inside its gap and the other propagates, one lead spectral weight is proportional to $\eta$. Where both leads are in their gaps, the product is quadratic in $\eta$. Away from resonances the remaining Green function factors vary smoothly. At 1 neV the current exceeds a proportional extrapolation from 100 $\mu$eV by $4.2\times10^{-10}\uA$, close to the intraband current at $\eta=0$.
 
@@ -132,8 +128,7 @@ An early version of the matrix solver accepted any energy grid that covered the 
 \caption{The missed current at 0.1 V. The shaded interval is the narrow grid. \textbf{a}, Transmission. \textbf{b}, Transmission times the difference of the Fermi functions. The current comes from two peaks outside the grid.}\label{fig:window}
 \end{figure}
 
-The Fermi functions differ most at $E=0$, but the device does not transmit there. The current comes from the band edges at $\pm(eV/2+m)=\pm0.55$~eV (Fig.~\ref{fig:window}). A finer grid would not have helped. The solver now requires the band edges as well:
-\source{tb_negf.f90}{366}{371}
+The Fermi functions differ most at $E=0$, but the device does not transmit there. The current comes from the band edges at $\pm(eV/2+m)=\pm0.55$~eV (Fig.~\ref{fig:window}). A finer grid would not have helped. The solver now requires energies from $-E$ to $E$ with $E=(e|V|+\Delta)/2+10\kT$, which includes the band edges.
 
 A grid of $\pm0.8$~eV for the sweep to 2~V is now rejected:
 
@@ -153,8 +148,8 @@ Real energy, open intervals & 7.752103 & 0.603463\\\bottomrule
 \end{table}
 The two solvers treat the same device with different integration methods. The matrix solver samples the whole transverse zone and a uniform energy grid. The other solver places Gauss--Legendre points only where both leads have open modes. In Table~\ref{tab:refinement} they differ by at most 0.3~nA, which is 0.004\% of the pristine and 0.05\% of the gapped current. At this bias halving the energy step improves the gapped result more than doubling the transverse sampling.
 
-One command rebuilds the code in a new directory, repeats every calculation and compares all tables with the stored ones and with the closed forms:
+One command builds the program, repeats every calculation in Fortran and checks the numbers quoted in this report:
 \begin{lstlisting}
-bash Project/code/run_hpc.sh --local     # on the cluster: sbatch run_hpc.sh
+bash Project/code/run_all.sh     # on the cluster, from Project/code: sbatch run_all.sh
 \end{lstlisting}
 \endgroup

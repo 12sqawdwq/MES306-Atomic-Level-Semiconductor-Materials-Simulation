@@ -11,6 +11,8 @@ program main
   !   resolved     T(ky) at energy negf_emin and bias negf_bias   _resolved.dat
   !   exact        uniform device without broadening              _exact_*.dat
   !   probe        T(E) only                                      _negf_trans.dat
+  !   study        every table behind the report (see run_all.sh)  study tables
+  !   claims       report numbers recomputed from those tables     no files
   !   all          check_model + kubo + negf
   use tb_params, only: sim_config_t, read_config
   use tb_model,  only: verify_model
@@ -18,9 +20,11 @@ program main
   use tb_kubo,   only: run_kubo_greenwood
   use tb_negf,   only: run_negf_transport, verify_recursion, run_resolved
   use tb_exact,  only: run_exact
+  use tb_study,  only: run_study
+  use tb_claims, only: check_claims
   implicit none
 
-  character(len=256) :: cfg_file
+  character(len=512) :: cfg_file
   type(sim_config_t) :: cfg
   integer :: argc
 
@@ -48,6 +52,10 @@ program main
     call run_resolved(cfg)
   case ('exact')
     call run_exact(cfg)
+  case ('study')
+    call run_study(cfg)
+  case ('claims')
+    call check_claims(cfg)
   case ('all')
     call verify_model(cfg)
     call run_kubo_greenwood(cfg)

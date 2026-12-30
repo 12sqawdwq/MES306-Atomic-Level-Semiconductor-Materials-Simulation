@@ -13,7 +13,7 @@ module tb_params
 
   type :: sim_config_t
     character(len=32)  :: task_mode = 'check_model'
-    character(len=128) :: out_prefix = '../data/pristine'
+    character(len=512) :: out_prefix = '../data/pristine'
 
     ! Tight-binding graphene parameters
     real(dp) :: a_lat    = 2.46_dp     ! Angstrom
@@ -54,7 +54,7 @@ contains
     type(sim_config_t), intent(out) :: cfg
 
     character(len=32)  :: task_mode
-    character(len=128) :: out_prefix
+    character(len=512) :: out_prefix
     real(dp) :: a_lat, t_hop, gap_delta
     integer  :: kg_nkx, kg_nky, kg_ne
     real(dp) :: kg_emin, kg_emax, kg_eta

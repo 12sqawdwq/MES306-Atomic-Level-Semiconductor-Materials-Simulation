@@ -37,13 +37,19 @@ for n in $(seq 1 17); do gnuplot -c tools/study.gp "$n"; done
 cd report && pdflatex -halt-on-error report.tex && pdflatex -halt-on-error report.tex
 ```
 
-To recompute every table and test it against the saved ones, run from the repository root. This needs NumPy and LAPACK and takes about half an hour on four cores:
+To compute every table and check the numbers quoted in the report, run this from the repository root. It needs only GNU Fortran and takes about 20 minutes on four cores:
+
+```bash
+bash Project/code/run_all.sh
+```
+
+It writes to `Project/runs/study` and stops with an error if a quoted number is not reproduced. [`tb_study.f90`](code/tb_study.f90) defines the study and [`tb_claims.f90`](code/tb_claims.f90) the quoted numbers. When a number in the report changes, change it there too. `./tb_transport claims.nml` checks the stored tables without recomputing them.
+
+The full test adds the control runs and an [independent Python check](tools/check_study.py). It needs NumPy and LAPACK:
 
 ```bash
 PATH="$PWD/.venv/bin:$PATH" bash Project/code/run_hpc.sh --local
 ```
-
-It writes to a new directory in `Project/runs` and fails on any missing table, failed test or changed value. [`run_study.py`](tools/run_study.py) defines the study; [`check_study.py`](tools/check_study.py) defines the tests.
 
 `bash Project/tools/make_package.sh` builds the submission archive from the committed files. [Its README](submission/README.md) replaces this one in the archive. `bash Project/tools/publish_code.sh` copies the code, tables and tests to the [code repository](https://github.com/12sqawdwq/MES306-Graphene-Transport-Code). Edit the code only here.
 
