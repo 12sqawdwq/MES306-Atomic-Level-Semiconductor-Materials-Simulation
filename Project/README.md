@@ -10,14 +10,23 @@ Run these from `Project/code` with GNU Fortran. Each case is one input file.
 
 ```bash
 bash build.sh
-./tb_transport examples/iv_exact.nml           # I-V of gapped graphene without broadening, about 2 s
-./tb_transport examples/conductivity_kg.nml    # Kubo-Greenwood conductivity
-./tb_transport examples/conductivity_negf.nml  # NEGF transmission and GL/W
-./tb_transport examples/doped_leads.nml        # GL/W near 4/pi and Fano factor near 1/3
-./tb_transport examples/iv_matrix.nml          # the same I-V with the matrix solver, about 25 s
+./tb_transport examples/iv_exact_gapped.nml
 ```
 
-Output files appear in `Project/code` under the `out_prefix` of each input. Set `gap_delta = 0.0d0` for pristine graphene. The header of `main.f90` lists all task modes and their files. `input_pristine.nml` and `input_gap1.0.nml` are finite-broadening **controls**, not the report's results.
+Each run prints the output files it wrote and one key value. They appear in `Project/code` under the `out_prefix` of the input. Every item of the marking scheme has an input for pristine and for gapped graphene:
+
+| Marking item | Source | Inputs in `examples/` | Output and column | Report |
+|---|---|---|---|---|
+| KG conductivity | [`tb_kubo.f90`](code/tb_kubo.f90) | `conductivity_kg_pristine`, `conductivity_kg_gapped` | `*_kubo.dat`, column 4: σ in e²/h | Fig. 2a |
+| NEGF conductivity | [`tb_negf.f90`](code/tb_negf.f90) | `conductivity_negf_pristine`, `conductivity_negf_gapped` | `*_channel.dat`, column 3: GL/W in e²/h | Fig. 2b |
+| NEGF transmission, zero bias | [`tb_negf.f90`](code/tb_negf.f90) | same as above | `*_channel.dat`, column 2: T(E) | Eq. 6 |
+| NEGF transmission, 2 V bias | [`tb_exact.f90`](code/tb_exact.f90) | `iv_exact_pristine`, `iv_exact_gapped` | `*_exact_trans.dat`, column 2: T(E,V) | Fig. 5 |
+| I–V | [`tb_exact.f90`](code/tb_exact.f90) | same as above | `*_exact_iv.dat`, columns 4 and 5: ramp and fixed current in µA | Fig. 7, Table 2 |
+| Tunable gap | [`tb_model.f90`](code/tb_model.f90) | `gap_delta` in any input, in eV | | Eq. 1 |
+
+Three more cases support the report. `doped_leads` gives GL/W near 4/π and a Fano factor near 1/3. `iv_matrix_pristine` and `iv_matrix_gapped` repeat the I–V with the general matrix solver. `check_negf` tests the recursive Green function against inversion of the whole device matrix.
+
+The header of `main.f90` lists all task modes and their files. The program stops with an error if an input is invalid or if the energy grid does not cover the bias window. The `negf` task and the inputs `input_pristine.nml` and `input_gap1.0.nml` are finite-broadening **controls**, not the report's results.
 
 To rebuild the figures and the PDF from the saved tables, run from `Project` with Gnuplot and pdfLaTeX:
 

@@ -93,6 +93,13 @@ def finite_contacts(length, mass, doping):
 
 (OUT / "inputs").mkdir(parents=True, exist_ok=True)
 
+# 0. Recursive Green function against inversion of the whole device matrix.
+CHECK = Path(__file__).resolve().parents[1] / "code/examples/check_negf.nml"
+for gap in CASES.values():
+    text = re.sub(r"(?m)^\s*gap_delta.*$", f"  gap_delta = {gap}", CHECK.read_text())
+    (TMP / "run.nml").write_text(text)
+    subprocess.run(["./tb_transport", str(TMP / "run.nml")], check=True)
+
 # 1. Kubo-Greenwood: how sigma depends on broadening.
 rows = []
 for eta in (0.1, 0.05, 0.025, 0.0125):
@@ -141,8 +148,8 @@ for gap in (0.0, 0.4, 1.0):
 save("zener.dat", "gap(eV) layer_ramp cells V F(eV/A) T(0,+V) T(0,-V) Landau_Zener", rows)
 
 # 5. Uniform device without broadening: spectra and currents for the atom-resolved ramp.
-def exact(gap, cells=4, nv=1, vmin=0.0, vmax=0.0, ne=2):
-    iv = fortran("exact_iv", task_mode="exact", gap_delta=gap, negf_nx_dev=cells, negf_ramp="atom", negf_nv=nv,
+def exact(gap, cells=4, nv=1, vmin=0.0, vmax=0.0, ne=2, ramp="atom"):
+    iv = fortran("exact_iv", task_mode="exact", gap_delta=gap, negf_nx_dev=cells, negf_ramp=ramp, negf_nv=nv,
                  negf_vmin=vmin, negf_vmax=vmax, negf_ne=ne, negf_emin=-2.0, negf_emax=2.0)
     return np.atleast_2d(iv), np.loadtxt(TMP / "run_exact_trans.dat")
 
@@ -159,6 +166,14 @@ for cells in (4, 8, 16, 32, 64):
         for delta in sorted([*np.logspace(-5, -0.5, 28), 0.0125]):
             rows.append([cells, delta, *exact(1.0, cells, vmin=sign * (1 + delta), vmax=sign * (1 + delta))[0][0]])
 save("onset.dat", "cells delta(eV) " + IV_HEADER, rows)
+# The same current with the channel potential held at its threshold value.
+rows = []
+for cells in (4, 8, 16, 32, 64):
+    for sign in (1, -1):
+        v = sign * (1 + 0.0065)
+        live, held = (exact(1.0, cells, vmin=v, vmax=v, ramp=ramp)[0][0] for ramp in ("atom", "held"))
+        rows.append([cells, v, live[1], held[1], live[5], live[1] / live[5], held[1] / held[5]])
+save("onset_held.dat", "cells V I_interband(uA) I_held(uA) onset_law(uA) ratio held_ratio", rows)
 
 
 # 6. The same device with the matrix solver, which needs broadening.

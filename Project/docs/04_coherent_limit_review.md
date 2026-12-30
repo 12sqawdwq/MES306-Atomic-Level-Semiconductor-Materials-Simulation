@@ -21,7 +21,9 @@ The `data/` and `data/m2/` tables remain as finite-broadening controls. The curr
 - The device Green function is built recursively. Cost grows linearly with length, and all 11,032 control values are unchanged.
 - `negf_lead_shift` dopes both leads. `negf_ramp` selects a per-cell (`'layer'`, the control) or atom-resolved (`'atom'`) potential. `task_mode = 'channel'` writes T, GL/W and the Fano factor at bias `negf_vmax`.
 - `negf_nx_lead` and `negf_ny_cell` values other than 1 now stop the run before any output is written (#21).
-- `tb_exact.f90` solves the uniform device without broadening (`task_mode = 'exact'`). `examples/` holds commented inputs for the report's cases. Invalid KG settings now stop the run.
+- `tb_exact.f90` solves the uniform device without broadening (`task_mode = 'exact'`). `examples/` holds commented inputs for the report's cases, for both materials.
+- Invalid or non-finite settings stop the run. So does an energy grid that does not cover the bias window, which would return a wrong current.
+- `task_mode = 'check_negf'` compares the recursion with inversion of the whole device matrix. `negf_ramp = 'held'` freezes the channel potential at threshold in the `exact` task.
 - The self-check covers both velocity derivatives (#26). A deliberate 1% error in the y derivative makes it fail.
 
 ## Reproduce
@@ -65,7 +67,7 @@ Coherent T is independent of length and equals the exact mode count (0.2767 and 
 
 The central peak and the current reduction persist and grow. At 1 meV, doubling the transverse or energy grid changes every current by less than 0.07%, far below the change with η. Fixed T(0) of the pristine sheet is the exception: 2000 points do not resolve its narrow peak at 1 meV. It carries negligible current.
 
-**Onset near eV = Δ (#25).** A solver without broadening now replaces the finite-η sweep, whose 10 meV energy grid made the current at 1.0125 V 30% too large. [`onset.dat`](../data/study/onset.dat) covers both polarities and 4 to 64 cells from 10 µeV to 0.3 eV above threshold. The interband current follows (eV − Δ)^(5/2) with a derived prefactor. The current is continuous; there is no jump.
+**Onset near eV = Δ (#25).** A solver without broadening now replaces the finite-η sweep, whose 10 meV energy grid made the current at 1.0125 V 30% too large. [`onset.dat`](../data/study/onset.dat) covers both polarities and 4 to 64 cells from 10 µeV to 0.3 eV above threshold. The interband current follows (eV − Δ)^(5/2) with a derived prefactor. The current is continuous; there is no jump. [`onset_held.dat`](../data/study/onset_held.dat) repeats the current 6.5 meV above threshold with the channel potential held at its threshold value.
 
 **Self-checks (#21, #26).** Setting `negf_nx_lead` or `negf_ny_cell` to 2 exits with status 1 and leaves existing output untouched. At gaps of 0, 0.4 and 1 eV the x and y derivative errors are 1.4 × 10⁻¹⁰ and 5.9 × 10⁻¹⁰ eV Å.
 

@@ -2,6 +2,7 @@ program main
   ! Usage: ./tb_transport input.nml
   ! task_mode selects the calculation and its output files (prefix out_prefix):
   !   check_model  gap at K, derivatives and Hermiticity; no files
+  !   check_negf   recursive Green function vs full inversion; no files
   !   kubo         KG conductivity spectrum                       _kubo.dat
   !   negf         T(E), G, GL/W and fixed-spectrum I-V           _negf_*.dat
   !   bias         T(E,V) and I-V with bands following the bias   _bias_*.dat
@@ -12,7 +13,7 @@ program main
   use tb_params, only: sim_config_t, read_config
   use tb_model,  only: verify_model
   use tb_kubo,   only: run_kubo_greenwood
-  use tb_negf,   only: run_negf_transport
+  use tb_negf,   only: run_negf_transport, verify_recursion
   use tb_exact,  only: run_exact
   implicit none
 
@@ -32,6 +33,8 @@ program main
   select case (trim(cfg%task_mode))
   case ('check_model')
     call verify_model(cfg)
+  case ('check_negf')
+    call verify_recursion(cfg)
   case ('kubo')
     call run_kubo_greenwood(cfg)
   case ('negf', 'bias', 'probe', 'channel')

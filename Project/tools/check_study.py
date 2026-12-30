@@ -11,7 +11,8 @@ import numpy as np
 NEW = Path(sys.argv[1]).resolve()
 DATA = Path(__file__).resolve().parents[1] / "data"
 CASES = ("pristine", "gapped")
-TABLES = ["kg_neutrality", "contacts", "zener", "onset", "iv_matrix", "iv_subgap", "length", "broadening_1500mV"]
+TABLES = ["kg_neutrality", "contacts", "zener", "onset", "onset_held", "iv_matrix", "iv_subgap", "length",
+          "broadening_1500mV"]
 TABLES += [f"{kind}_{case}" for kind in ("trans", "spectra", "iv") for case in CASES]
 TABLES += [f"iv_{case}_25meV" for case in CASES]
 TABLES += [f"kg_{case}_{eta}meV" for case in CASES for eta in ("100", "50", "25", "12.5")]
@@ -84,6 +85,8 @@ check("pristine T(0,V) at 32 cells vs Landau-Zener", ratio(long[:, 5], long[:, 7
 onset = new["onset"]
 near = onset[onset[:, 1] < 1.1e-5]
 check("interband current vs 5/2 law at delta = 10 ueV", ratio(near[:, 3], near[:, 7]), 1e-4)
+held = new["onset_held"]
+check("interband current with a held channel over 5/2 law at 6.5 meV", held[:, 6], 1)
 
 # Transmission through closed channels is residual broadening and round-off.
 if NEW != DATA / "study":

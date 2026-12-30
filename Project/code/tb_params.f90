@@ -1,4 +1,5 @@
 module tb_params
+  use ieee_arithmetic, only: ieee_is_finite
   implicit none
   integer, parameter :: dp = selected_real_kind(15, 307)
 
@@ -38,7 +39,8 @@ module tb_params
     real(dp) :: negf_eta       = 0.025_dp
     real(dp) :: temp_k         = 300.0_dp
     real(dp) :: negf_lead_shift = 0.0_dp  ! eV, rigid shift of both lead bands (contact doping)
-    character(len=8) :: negf_ramp = 'layer' ! bias profile: 'layer' (per cell) or 'atom' (linear)
+    character(len=8) :: negf_ramp = 'layer' ! channel potential: 'layer' (per cell), 'atom' (linear)
+                                            ! or 'held' (task 'exact': linear, frozen at e|V| = gap)
     integer  :: negf_nv        = 101
     real(dp) :: negf_vmin      = -2.0_dp
     real(dp) :: negf_vmax      = 2.0_dp
@@ -134,16 +136,29 @@ contains
     cfg%negf_lead_shift = negf_lead_shift
     cfg%negf_ramp    = negf_ramp
 
+    if (.not. all(ieee_is_finite([a_lat, t_hop, gap_delta, kg_emin, kg_emax, kg_eta, negf_emin, negf_emax, &
+        negf_eta, temp_k, negf_vmin, negf_vmax, negf_lead_shift]))) error stop 'Input values must be finite numbers'
     if (cfg%a_lat <= 0) error stop 'a_lat must be positive'
+    if (abs(cfg%t_hop) <= 0) error stop 't_hop must be nonzero'
     if (cfg%kg_nkx < 1 .or. cfg%kg_nky < 1 .or. cfg%kg_ne < 1) error stop 'KG grids need at least one point'
-    if (cfg%kg_eta <= 0 .or. cfg%negf_eta <= 0) error stop 'Broadening must be positive'
+    if (cfg%kg_eta <= 0) error stop 'kg_eta must be positive'
+    ! Only the task 'exact' works without broadening; it ignores negf_eta.
+    if (cfg%negf_eta < 0 .or. (cfg%negf_eta <= 0 .and. cfg%task_mode /= 'exact')) &
+      error stop "negf_eta must be positive (0 is allowed for task 'exact')"
     if (cfg%negf_nx_dev < 1 .or. cfg%negf_nky < 1 .or. cfg%negf_ne < 1 .or. cfg%negf_nv < 1) &
       error stop 'negf_nx_dev, negf_nky, negf_ne and negf_nv must be at least 1'
     if (cfg%temp_k <= 0) error stop 'temp_k must be positive'
     ! The lead and device use one fixed four-atom cell; reject settings it cannot honor.
     if (cfg%negf_nx_lead /= 1) error stop 'negf_nx_lead: only 1 is supported'
     if (cfg%negf_ny_cell /= 1) error stop 'negf_ny_cell: only 1 is supported'
-    if (cfg%negf_ramp /= 'layer' .and. cfg%negf_ramp /= 'atom') error stop "negf_ramp: use 'layer' or 'atom'"
+    if (cfg%negf_ne > 1 .and. cfg%negf_emax <= cfg%negf_emin) error stop 'negf_emax must exceed negf_emin'
+    select case (cfg%negf_ramp)
+    case ('layer', 'atom')
+    case ('held')
+      if (cfg%task_mode /= 'exact') error stop "negf_ramp = 'held' needs task 'exact'"
+    case default
+      error stop "negf_ramp: use 'layer', 'atom' or 'held'"
+    end select
   end subroutine read_config
 
 end module tb_params

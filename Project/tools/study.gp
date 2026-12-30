@@ -176,8 +176,8 @@ if (n == 4) {
     plot 4/pi w l dt 2 lw 1.4 lc rgb K t '4/π', c('-0.5',6) w lp pt 7 ps 0.7 lc rgb C1 t 'lead shift −0.5 eV', \
          c('-1',6) w lp pt 5 ps 0.7 lc rgb C2 t '−1.0 eV', c('-1.5',6) w lp pt 9 ps 0.8 lc rgb C3 t '−1.5 eV'
     set title tb('Gapped, relative to ideal leads') offset 0,-0.6
-    unset logscale; set xrange [0:26]; set yrange [0.3:1.1]; set key right bottom
-    set xlabel 'u = mL/ħv'; set ylabel 'GL/W ratio' offset 1; set xtics 5
+    unset logscale; set logscale x; set xrange [0.1:70]; set yrange [0.4:1.9]; set key left top
+    set xlabel 'u = mL/ħv'; set ylabel 'GL/W ratio' offset 1; set xtics (0.1,0.3,1,3,10,30)
     g(d) = sprintf('<awk ''$1==%s'' %scontacts.dat', d, D)
     plot 1 w l dt 2 lw 1.4 lc rgb K notitle, g('0.1') u 5:($6/$8) w p pt 6 ps 0.8 lc rgb C1 t 'Δ = 0.1 eV', \
          g('0.2') u 5:($6/$8) w p pt 4 ps 0.8 lc rgb C2 t '0.2 eV', g('0.4') u 5:($6/$8) w p pt 8 ps 0.9 lc rgb C3 t '0.4 eV', \
@@ -217,13 +217,15 @@ if (n == 7) {
     set title ta('Linear scale') offset 0,-0.6
     set xrange [0:2]; set yrange [0:22]; set key top left
     P = D.'iv_pristine.dat'; Q = D.'iv_gapped.dat'
+    # Ramp current with the closely spaced points above threshold from onset.dat
+    F = sprintf('<(awk ''!/#/ {print $1, $4}'' %siv_gapped.dat; awk ''$1==4 && $3>0 {print $3, $6}'' %sonset.dat) | sort -g', D, D)
     plot P u 1:5 w l dt 2 lw 1.6 lc rgb B t 'Pristine, fixed', P u 1:4 w l lw 1.8 lc rgb B t 'Pristine, ramp', \
          Q u 1:5 w l dt 2 lw 1.6 lc rgb R t 'Gapped, fixed', Q u 1:4 w l lw 1.8 lc rgb R t 'Gapped, ramp'
     set title tb('Logarithmic scale') offset 0,-0.6
     set logscale y; set yrange [1e-11:1e6]; set format y '10^{%T}'; set ytics 1e2; set key top left Left reverse
     set arrow 1 from 1, graph 0 to 1, graph 1 nohead dt 3 lw 1.2 lc rgb S
     set label 1 'eV = Δ' at 1.05,1e-7 left tc rgb K font ',8.5'
-    plot P u 1:4 w l lw 1.8 lc rgb B notitle, Q u 1:($1>0.02?$5:NaN) w l dt 2 lw 1.6 lc rgb R notitle, Q u 1:($1>0.02?$4:NaN) w l lw 1.8 lc rgb R notitle, \
+    plot P u 1:4 w l lw 1.8 lc rgb B notitle, Q u 1:($1>0.02?$5:NaN) w l dt 2 lw 1.6 lc rgb R notitle, F u 1:($1>0.02?$2:NaN) w l lw 1.8 lc rgb R notitle, \
          D.'iv_gapped_25meV.dat' u 1:3 w p pt 6 ps 0.7 lc rgb R t 'Fixed, η = 25 meV', '' u 1:2 w p pt 5 ps 0.6 lc rgb R t 'Ramp, η = 25 meV'
 }
 unset multiplot

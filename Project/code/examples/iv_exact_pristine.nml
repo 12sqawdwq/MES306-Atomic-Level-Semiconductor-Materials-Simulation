@@ -1,0 +1,16 @@
+! Report Figs. 5 and 7, Table 2: I-V without broadening and T(E) at bias negf_vmax.
+! The ramp potential is linear in atomic position. negf_eta is not used.
+&sim_params
+  task_mode       = 'exact'
+  out_prefix      = 'exact_pristine'
+  gap_delta       = 0.0d0
+  negf_nx_dev     = 4
+  negf_ramp       = 'atom'
+  temp_k          = 300.0d0
+  negf_nv         = 41
+  negf_vmin       = 0.0d0
+  negf_vmax       = 2.0d0
+  negf_ne         = 801
+  negf_emin       = -2.0d0
+  negf_emax       = 2.0d0
+/

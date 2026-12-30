@@ -1,28 +1,14 @@
-! Report Fig. 4: neutral pristine channel of 32 cells between leads doped by 1 eV.
-! The middle row (E = 0) gives GL/W near 4/pi e^2/h and a Fano factor near 1/3.
+! Report Fig. 4a: neutral pristine channel of 32 cells between leads doped by 1 eV.
+! GL/W should be near 4/pi e^2/h = 1.273 and the Fano factor near 1/3.
 &sim_params
-  task_mode    = 'channel'
-  out_prefix   = 'doped_pristine'
-  a_lat        = 2.46d0
-  t_hop        = -2.7d0
-  gap_delta    = 0.0d0
-  kg_nkx       = 500
-  kg_nky       = 500
-  kg_ne        = 401
-  kg_emin      = -5.0d0
-  kg_emax      = 5.0d0
-  kg_eta       = 0.05d0
-  negf_nx_lead = 1
-  negf_nx_dev  = 32
-  negf_ny_cell = 1
-  negf_nky     = 8000
-  negf_ne      = 3
-  negf_emin    = -0.01d0
-  negf_emax    = 0.01d0
-  negf_eta     = 1.0d-6
-  temp_k       = 300.0d0
-  negf_nv      = 101
-  negf_vmin    = -2.0d0
-  negf_vmax    = 0.0d0
+  task_mode       = 'channel'
+  out_prefix      = 'doped_pristine'
+  gap_delta       = 0.0d0
+  negf_nx_dev     = 32
   negf_lead_shift = -1.0d0
+  negf_nky        = 8000
+  negf_ne         = 1
+  negf_emin       = 0.0d0
+  negf_eta        = 1.0d-6
+  negf_vmax       = 0.0d0
 /

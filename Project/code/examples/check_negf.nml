@@ -1,0 +1,8 @@
+! Test: recursive Green function against inversion of the whole device matrix.
+&sim_params
+  task_mode       = 'check_negf'
+  gap_delta       = 1.0d0
+  negf_nx_dev     = 4
+  negf_ramp       = 'atom'
+  negf_eta        = 1.0d-3
+/

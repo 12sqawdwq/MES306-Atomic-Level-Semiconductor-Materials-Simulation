@@ -1,0 +1,17 @@
+! The same device with the matrix NEGF solver at eta = 1 ueV: T(E,V) and I-V.
+&sim_params
+  task_mode       = 'bias'
+  out_prefix      = 'matrix_pristine'
+  gap_delta       = 0.0d0
+  negf_nx_dev     = 4
+  negf_ramp       = 'atom'
+  temp_k          = 300.0d0
+  negf_nv         = 5
+  negf_vmin       = 0.0d0
+  negf_vmax       = 2.0d0
+  negf_nky        = 800
+  negf_ne         = 321
+  negf_emin       = -2.0d0
+  negf_emax       = 2.0d0
+  negf_eta        = 1.0d-6
+/

@@ -5,7 +5,7 @@ module tb_negf
   use tb_model,  only: graphene_orth_cell_matrices
   implicit none
   private
-  public :: run_negf_transport, potential_fraction
+  public :: run_negf_transport, verify_recursion, potential_fraction
 
 contains
 
@@ -59,76 +59,27 @@ contains
     real(dp), intent(out) :: egrid(cfg%negf_ne), trans(cfg%negf_ne)
     real(dp), intent(out), optional :: trans_sq(cfg%negf_ne)
 
-    integer :: ne, nky, nx, ie, iky, ix, i
+    integer :: ne, nky, ie, iky
     real(dp) :: de, ky_red, t_ky, t_sum, t2_sum, wt
     real(dp) :: sq(cfg%negf_ne)
-    complex(dp) :: z, iu
-    complex(dp) :: H00(4, 4), H01(4, 4), H10(4, 4)
-    complex(dp) :: gs_L(4, 4), gs_R(4, 4), sig_L(4, 4), sig_R(4, 4)
-    complex(dp) :: gam_L(4, 4), gam_R(4, 4)
-    complex(dp) :: M(4, 4), g_i(4, 4), G_1N(4, 4), T_mat(4, 4)
 
-    iu = cmplx(0.0_dp, 1.0_dp, dp)
     ne  = cfg%negf_ne
     nky = cfg%negf_nky
-    nx  = cfg%negf_nx_dev
     de = (cfg%negf_emax - cfg%negf_emin) / real(max(1, ne - 1), dp)
     do ie = 1, ne
       egrid(ie) = cfg%negf_emin + real(ie - 1, dp) * de
     end do
 
-    !$omp parallel do default(shared) &
-    !$omp private(ie, iky, ix, i, ky_red, z, H00, H01, H10, gs_L, gs_R, sig_L, sig_R, &
-    !$omp         gam_L, gam_R, M, g_i, G_1N, T_mat, t_ky, t_sum, t2_sum, wt) &
-    !$omp schedule(dynamic, 1)
+    !$omp parallel do default(shared) private(ie, iky, ky_red, t_ky, t_sum, t2_sum, wt) schedule(dynamic, 1)
     do ie = 1, ne
-      z  = cmplx(egrid(ie), cfg%negf_eta, dp)
       t_sum = 0.0_dp
       t2_sum = 0.0_dp
-
       ! Time reversal gives T(ky) = T(-ky), so sum half the zone with weight 2.
       do iky = 0, nky / 2
         wt = 2.0_dp
         if (iky == 0 .or. 2 * iky == nky) wt = 1.0_dp
         ky_red = real(iky, dp) / real(nky, dp)
-        call graphene_orth_cell_matrices(ky_red, cfg, H00, H01)
-        H10 = conjg(transpose(H01))
-
-        ! Lead bands follow the bias; negf_lead_shift < 0 dopes both leads n-type.
-        call surface_gf_lopez_sancho(z - bias/2 - cfg%negf_lead_shift, H00, H10, gs_L)
-        sig_L = matmul(H10, matmul(gs_L, H01))
-        call surface_gf_lopez_sancho(z + bias/2 - cfg%negf_lead_shift, H00, H01, gs_R)
-        sig_R = matmul(H01, matmul(gs_R, H10))
-
-        gam_L = iu * (sig_L - conjg(transpose(sig_L)))
-        gam_R = iu * (sig_R - conjg(transpose(sig_R)))
-
-        ! Recursive Green function: add one cell at a time, keeping only G_{1,ix}.
-        do ix = 1, nx
-          M = -H00
-          do i = 1, 4
-            M(i, i) = M(i, i) + z - bias * potential_fraction(cfg, ix, i)
-          end do
-          if (ix == 1) then
-            M = M - sig_L
-          else
-            M = M - matmul(H10, matmul(g_i, H01))
-          end if
-          if (ix == nx) M = M - sig_R
-          call cmat_inv(4, M, g_i)
-          if (ix == 1) then
-            G_1N = g_i
-          else
-            G_1N = matmul(G_1N, matmul(H01, g_i))
-          end if
-        end do
-
-        ! Fisher-Lee: Tr[gam_L G_1N gam_R G_1N^dagger]
-        T_mat = matmul(gam_L, matmul(G_1N, matmul(gam_R, conjg(transpose(G_1N)))))
-        t_ky = 0.0_dp
-        do i = 1, 4
-          t_ky = t_ky + real(T_mat(i, i), dp)
-        end do
+        t_ky = channel_transmission(cfg, egrid(ie), ky_red, bias)
         t_sum  = t_sum + wt * t_ky
         t2_sum = t2_sum + wt * t_ky**2
       end do
@@ -142,9 +93,122 @@ contains
     if (present(trans_sq)) trans_sq = sq
   end subroutine compute_negf_transmission
 
+  function channel_transmission(cfg, energy, ky_red, bias, full_inverse) result(t_ky)
+    ! Fisher-Lee transmission at one energy and transverse wavevector.
+    ! full_inverse = .true. inverts the whole device matrix instead of using the
+    ! recursion; it is slower and serves only to test the recursion.
+    type(sim_config_t), intent(in) :: cfg
+    real(dp), intent(in) :: energy, ky_red, bias
+    logical, intent(in), optional :: full_inverse
+    real(dp) :: t_ky
+
+    integer :: nx, ix, i, k
+    logical :: full
+    complex(dp) :: z, iu
+    complex(dp) :: H00(4, 4), H01(4, 4), H10(4, 4)
+    complex(dp) :: gs_L(4, 4), gs_R(4, 4), sig_L(4, 4), sig_R(4, 4)
+    complex(dp) :: gam_L(4, 4), gam_R(4, 4)
+    complex(dp) :: M(4, 4), g_i(4, 4), G_1N(4, 4), T_mat(4, 4)
+    complex(dp), allocatable :: M_dev(:, :), G_dev(:, :)
+
+    full = .false.
+    if (present(full_inverse)) full = full_inverse
+    iu = cmplx(0.0_dp, 1.0_dp, dp)
+    z  = cmplx(energy, cfg%negf_eta, dp)
+    nx = cfg%negf_nx_dev
+    call graphene_orth_cell_matrices(ky_red, cfg, H00, H01)
+    H10 = conjg(transpose(H01))
+
+    ! Lead bands follow the bias; negf_lead_shift < 0 dopes both leads n-type.
+    call surface_gf_lopez_sancho(z - bias/2 - cfg%negf_lead_shift, H00, H10, gs_L)
+    sig_L = matmul(H10, matmul(gs_L, H01))
+    call surface_gf_lopez_sancho(z + bias/2 - cfg%negf_lead_shift, H00, H01, gs_R)
+    sig_R = matmul(H01, matmul(gs_R, H10))
+
+    gam_L = iu * (sig_L - conjg(transpose(sig_L)))
+    gam_R = iu * (sig_R - conjg(transpose(sig_R)))
+
+    k = merge(4*nx, 0, full)
+    allocate(M_dev(k, k))
+    M_dev = cmplx(0.0_dp, 0.0_dp, dp)
+
+    ! Recursive Green function: add one cell at a time, keeping only G_{1,ix}.
+    do ix = 1, nx
+      M = -H00
+      do i = 1, 4
+        M(i, i) = M(i, i) + z - bias * potential_fraction(cfg, ix, i)
+      end do
+      if (ix == 1) M = M - sig_L
+      if (ix > 1 .and. .not. full) M = M - matmul(H10, matmul(g_i, H01))
+      if (ix == nx) M = M - sig_R
+      if (full) then
+        k = 4 * (ix - 1)
+        M_dev(k+1:k+4, k+1:k+4) = M
+        if (ix < nx) then
+          M_dev(k+1:k+4, k+5:k+8) = -H01
+          M_dev(k+5:k+8, k+1:k+4) = -H10
+        end if
+        cycle
+      end if
+      call cmat_inv(4, M, g_i)
+      if (ix == 1) then
+        G_1N = g_i
+      else
+        G_1N = matmul(G_1N, matmul(H01, g_i))
+      end if
+    end do
+    if (full) then
+      allocate(G_dev(4*nx, 4*nx))
+      call cmat_inv(4*nx, M_dev, G_dev)
+      G_1N = G_dev(1:4, 4*nx-3:4*nx)
+    end if
+
+    ! Fisher-Lee: Tr[gam_L G_1N gam_R G_1N^dagger]
+    T_mat = matmul(gam_L, matmul(G_1N, matmul(gam_R, conjg(transpose(G_1N)))))
+    t_ky = 0.0_dp
+    do i = 1, 4
+      t_ky = t_ky + real(T_mat(i, i), dp)
+    end do
+  end function channel_transmission
+
+  subroutine verify_recursion(cfg)
+    ! Compare the recursion with full matrix inversion for undoped and doped leads,
+    ! without and with bias, over a grid of energies and transverse wavevectors.
+    type(sim_config_t), intent(in) :: cfg
+    type(sim_config_t) :: test
+    real(dp), parameter :: SHIFTS(2) = [0.0_dp, -1.0_dp], BIASES(3) = [0.0_dp, 1.5_dp, -1.5_dp]
+    real(dp) :: energy, ky_red, a, b, err, t_max
+    integer :: is, iv, ie, iky, n
+
+    test = cfg
+    err = 0.0_dp
+    t_max = 0.0_dp
+    n = 0
+    do is = 1, size(SHIFTS)
+      test%negf_lead_shift = SHIFTS(is)
+      do iv = 1, size(BIASES)
+        do ie = 0, 20
+          energy = -2.0_dp + 0.2_dp * ie
+          do iky = 0, 20
+            ky_red = iky / 40.0_dp
+            a = channel_transmission(test, energy, ky_red, BIASES(iv))
+            b = channel_transmission(test, energy, ky_red, BIASES(iv), full_inverse=.true.)
+            err = max(err, abs(a - b))
+            t_max = max(t_max, b)
+            n = n + 1
+          end do
+        end do
+      end do
+    end do
+    print '(A,I0,A,F6.3)', 'Recursion vs full inversion: ', n, ' transmissions, largest T = ', t_max
+    print '(A,ES10.2)', '  largest difference = ', err
+    if (.not. err < 1.0e-10_dp) error stop 'Recursion and full inversion disagree'
+    print '(A)', 'PASS: recursive Green function verified.'
+  end subroutine verify_recursion
+
   pure function potential_fraction(cfg, ix, i) result(u)
     ! Electron potential energy at site i of cell ix, in units of the bias (+1/2 to -1/2).
-    ! 'layer': one value per four-atom cell. 'atom': linear in the actual atomic position.
+    ! 'layer': one value per four-atom cell. Otherwise linear in the actual atomic position.
     type(sim_config_t), intent(in) :: cfg
     integer, intent(in) :: ix, i
     real(dp) :: u
@@ -152,10 +216,10 @@ contains
     ! edges midway along the bonds that join neighboring cells.
     real(dp), parameter :: X_ATOM(4) = [0.25_dp, 1.25_dp, 1.75_dp, 2.75_dp] / 3.0_dp
 
-    if (cfg%negf_ramp == 'atom') then
-      u = 0.5_dp - (ix - 1 + X_ATOM(i)) / cfg%negf_nx_dev
-    else
+    if (cfg%negf_ramp == 'layer') then
       u = 0.5_dp - (ix - 0.5_dp) / cfg%negf_nx_dev
+    else
+      u = 0.5_dp - (ix - 1 + X_ATOM(i)) / cfg%negf_nx_dev
     end if
   end function potential_fraction
 
@@ -197,18 +261,18 @@ contains
     integer :: ie, iv, iunit, nx, spectra
     character(len=256) :: fname, fname_cond, fname_iv
 
-    if (cfg%negf_ne < 2 .or. cfg%negf_nv < 1 .or. cfg%negf_nky < 1 .or. cfg%negf_nx_dev < 1 &
-        .or. cfg%negf_eta <= 0 .or. cfg%temp_k <= 0 .or. cfg%negf_emax <= cfg%negf_emin) &
-        error stop 'Invalid NEGF grid, temperature or broadening'
     if (cfg%task_mode == 'channel') then
       call run_channel(cfg)
       return
     end if
+    if (cfg%task_mode /= 'probe') call require_current_window(cfg)
     allocate(egrid(cfg%negf_ne), trans(cfg%negf_ne))
     call compute_negf_transmission(cfg, 0.0_dp, egrid, trans)
     dv = (cfg%negf_vmax - cfg%negf_vmin) / max(1, cfg%negf_nv - 1)
     if (cfg%task_mode == 'bias') then
       allocate(biased(cfg%negf_ne))
+      current = 0.0_dp
+      fixed = 0.0_dp
       open(newunit=spectra, file=trim(cfg%out_prefix)//'_bias_trans.dat', status='replace', action='write')
       open(newunit=iunit, file=trim(cfg%out_prefix)//'_bias_iv.dat', status='replace', action='write')
       write(spectra, '(A)') '# V(V) E(eV) T(E,V) T(E,0)'
@@ -225,6 +289,8 @@ contains
       end do
       close(spectra)
       close(iunit)
+      print '(A,A)', 'Written: ', trim(cfg%out_prefix)//'_bias_iv.dat and _bias_trans.dat'
+      print '(A,F7.3,A,2ES14.5,A)', '  at V = ', v, ' V, ramp / fixed current: ', current*1e6_dp, fixed*1e6_dp, ' uA'
       return
     end if
 
@@ -272,12 +338,27 @@ contains
     print '(A,ES18.10)', '  Fixed I(0.50 V) in uA: ', landauer_current(cfg, egrid, trans, 0.5_dp) * 1e6_dp
   end subroutine run_negf_transport
 
+  subroutine require_current_window(cfg)
+    ! The Landauer integral needs the whole bias window and its thermal tails.
+    ! A narrower grid would return a plausible but wrong current.
+    type(sim_config_t), intent(in) :: cfg
+    real(dp), parameter :: TAIL_KT = 10.0_dp
+    real(dp) :: reach
+
+    if (cfg%negf_ne < 2) error stop 'Currents need at least two energies'
+    reach = 0.5_dp * max(abs(cfg%negf_vmin), abs(cfg%negf_vmax)) + TAIL_KT * KB_EV * cfg%temp_k
+    if (cfg%negf_emin > -reach .or. cfg%negf_emax < reach) then
+      print '(A,F8.4,A)', 'Error: the current integral needs energies from -E to E with E = ', reach, ' eV or more'
+      error stop 'negf_emin and negf_emax do not cover the bias window'
+    end if
+  end subroutine require_current_window
+
   subroutine run_channel(cfg)
     ! Spectrum of one channel at bias negf_vmax: <T>, G*L/W and the Fano factor
     ! F = sum_k T(1-T) / sum_k T, which separates tunneling from ballistic modes.
     type(sim_config_t), intent(in) :: cfg
     real(dp) :: egrid(cfg%negf_ne), trans(cfg%negf_ne), trans_sq(cfg%negf_ne), fano
-    integer :: ie, iunit
+    integer :: ie, iunit, mid
 
     call compute_negf_transmission(cfg, cfg%negf_vmax, egrid, trans, trans_sq)
     open(newunit=iunit, file=trim(cfg%out_prefix)//'_channel.dat', status='replace', action='write')
@@ -290,6 +371,10 @@ contains
         2.0_dp * trans(ie) * sqrt(3.0_dp) * cfg%negf_nx_dev, fano
     end do
     close(iunit)
+    mid = (cfg%negf_ne + 1) / 2
+    print '(A,A)', 'Written: ', trim(cfg%out_prefix)//'_channel.dat'
+    print '(A,F8.4,A,2ES14.5)', '  at E = ', egrid(mid), ' eV, T and GL/W (e^2/h): ', trans(mid), &
+      2.0_dp * trans(mid) * sqrt(3.0_dp) * cfg%negf_nx_dev
   end subroutine run_channel
 
 end module tb_negf

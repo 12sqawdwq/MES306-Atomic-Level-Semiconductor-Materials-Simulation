@@ -27,6 +27,9 @@ contains
     call sine_quadrature(node, weight)
     m = 0.5_dp * abs(cfg%gap_delta)
     kt = KB_EV * cfg%temp_k
+    inter = 0.0_dp
+    intra = 0.0_dp
+    fixed = 0.0_dp
     open(newunit=iunit, file=trim(cfg%out_prefix)//'_exact_iv.dat', status='replace', action='write')
     write(iunit, '(A)') '# V(V) I_interband(uA) I_intraband(uA) I_ramp(uA) I_fixed(uA) onset_law(uA)'
     do iv = 1, cfg%negf_nv
@@ -55,6 +58,8 @@ contains
       write(iunit, '(F14.8, ES18.9E3)') energy, mean_transmission(cfg, energy, cfg%negf_vmax, node, weight)
     end do
     close(iunit)
+    print '(A,A)', 'Written: ', trim(cfg%out_prefix)//'_exact_iv.dat and _exact_trans.dat'
+    print '(A,F7.3,A,2ES14.5,A)', '  at V = ', v, ' V, ramp / fixed current: ', 1e6_dp*(inter + intra), 1e6_dp*fixed, ' uA'
   end subroutine run_exact
 
   function window_integral(cfg, v_bands, v_mu, lower, upper, kt, node, weight) result(current)
@@ -123,12 +128,15 @@ contains
     ! determinant. Each step is divided by its bond to avoid overflow.
     type(sim_config_t), intent(in) :: cfg
     real(dp), intent(in) :: energy, v, b
-    real(dp) :: trans, m, t, bond, next_bond
+    real(dp) :: trans, m, t, bond, next_bond, v_channel
     complex(dp) :: sig_l, sig_r, p_old, p, p_new, diag
     integer :: ix, i, site
 
     m = 0.5_dp * cfg%gap_delta
     t = abs(cfg%t_hop)
+    ! 'held' keeps the channel at its threshold potential while the leads move.
+    v_channel = v
+    if (cfg%negf_ramp == 'held' .and. abs(v) > 0.0_dp) v_channel = sign(abs(cfg%gap_delta), v)
     sig_l = lead_self_energy(energy - 0.5_dp * v, m, t, b)
     sig_r = lead_self_energy(energy + 0.5_dp * v, -m, t, b)
     p_old = 0.0_dp
@@ -137,7 +145,7 @@ contains
     do ix = 1, cfg%negf_nx_dev
       do i = 1, 4
         site = 4 * (ix - 1) + i
-        diag = energy - merge(m, -m, mod(i, 2) == 1) - v * potential_fraction(cfg, ix, i)
+        diag = energy - merge(m, -m, mod(i, 2) == 1) - v_channel * potential_fraction(cfg, ix, i)
         if (site == 1) diag = diag - sig_l
         next_bond = merge(t, b, mod(i, 2) == 1)
         if (site == 4 * cfg%negf_nx_dev) then
