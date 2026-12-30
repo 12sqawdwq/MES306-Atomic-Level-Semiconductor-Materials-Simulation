@@ -5,7 +5,7 @@ module tb_negf
   use tb_model,  only: graphene_orth_cell_matrices
   implicit none
   private
-  public :: run_negf_transport, verify_recursion, potential_fraction
+  public :: run_negf_transport, verify_recursion, potential_fraction, run_resolved
 
 contains
 
@@ -379,5 +379,20 @@ contains
     print '(A,F8.4,A,2ES14.5)', '  at E = ', egrid(mid), ' eV, T and GL/W (e^2/h): ', trans(mid), &
       2.0_dp * trans(mid) * sqrt(3.0_dp) * cfg%negf_nx_dev
   end subroutine run_channel
+
+  subroutine run_resolved(cfg)
+    ! Keep each transverse mode before the channel average; omit the periodic endpoint.
+    type(sim_config_t), intent(in) :: cfg
+    integer :: iunit, ik
+    real(dp) :: ky
+    open(newunit=iunit, file=trim(cfg%out_prefix)//'_resolved.dat', status='replace', action='write')
+    write(iunit, '(A)') '# ky*a/(2*pi) T(E,V,ky)'
+    do ik = 0, cfg%negf_nky - 1
+      ky = real(ik, dp) / cfg%negf_nky
+      write(iunit, '(2ES22.12E3)') ky, channel_transmission(cfg, cfg%negf_emin, ky, cfg%negf_vmax)
+    end do
+    close(iunit)
+    print '(A,A)', 'Written: ', trim(cfg%out_prefix)//'_resolved.dat'
+  end subroutine run_resolved
 
 end module tb_negf

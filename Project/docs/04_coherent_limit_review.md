@@ -41,6 +41,22 @@ The full workflow needs Python 3 with NumPy, GNU Fortran and LAPACK. Tables must
 | 5, 7 | `spectra_*`, `iv_*` | Atom-resolved ramp without broadening (5); 25 meV symbols from the matrix solver (6) |
 | 6 | `zener`, `onset` | Matrix solver at η = 1 µeV (4); solver without broadening (5) |
 
+## Laboratory record and figure plan
+
+The laboratory record follows the main results so that the original figure, equation and table numbers remain stable. Each experiment pairs a command, input or solver excerpt with a measurement and a check. The appendices cover the following questions:
+
+| Appendix | Figures | Question and evidence in `data/study` |
+|---|---|---|
+| C | Terminal captures | What did the build, full-inverse check, KG and exact examples actually print? Which file and column produced the plotted quantity? |
+| D | 8–10 | Where is the gap, and why is a DOS peak different from a conductivity peak? `bands`, `dos`, `kg_*meV`, `kg_neutrality` |
+| E | 11–13 | Which transverse modes transmit, and what changes with length and contacts? `length`, `resolved`, `contacts` |
+| F | 14–17 | Which currents are thermal, numerical or interband? `thermal`, `iv_subgap`, `broadening_1500mV`, `zener`, `onset_held`, `onset` |
+| G | 18 and validation records | What can grid refinement and cross-solver comparisons rule out? `iv_matrix`, `iv_pristine`, `iv_gapped`, `spectra_*` |
+
+`run_study.py` evaluates the closed-form lattice energies along Γ–M–K–Γ and counts the states on a separate 720 × 720 midpoint mesh. The DOS bins include both spins and both bands. The Fortran `resolved` mode evaluates a full period of 1200 transverse momenta at zero energy and 1.5 V. The exact solver separates thermal and interband currents at 100–350 K for gaps of 0, 0.1, 0.4 and 1 eV. The temperature sweep changes reservoir occupations only. It does not model phonon scattering or a temperature-dependent gap.
+
+`check_study.py` checks the symmetry-point energies, DOS integral and gap, momentum grid, mode bounds and reflection symmetry. The mean of the full-zone probabilities must agree with the real-energy spectrum for both endpoint gaps to within 10⁻⁶ absolute. At 300 K the current components must match the original sweep, and the interband term must vanish at and below threshold.
+
 ## Follow-up checks
 
 **Device length (#23).** Uniform device at E = 1 eV, inside the bands. GL/W is in e²/h.

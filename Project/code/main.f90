@@ -7,13 +7,14 @@ program main
   !   negf         T(E), G, GL/W and fixed-spectrum I-V           _negf_*.dat
   !   bias         T(E,V) and I-V with bands following the bias   _bias_*.dat
   !   channel      T, GL/W and Fano factor of one channel         _channel.dat
+  !   resolved     T(ky) at negf_emin and negf_vmax               _resolved.dat
   !   exact        uniform device without broadening              _exact_*.dat
   !   probe        T(E) only                                      _negf_trans.dat
   !   all          check_model + kubo + negf
   use tb_params, only: sim_config_t, read_config
   use tb_model,  only: verify_model
   use tb_kubo,   only: run_kubo_greenwood
-  use tb_negf,   only: run_negf_transport, verify_recursion
+  use tb_negf,   only: run_negf_transport, verify_recursion, run_resolved
   use tb_exact,  only: run_exact
   implicit none
 
@@ -39,6 +40,8 @@ program main
     call run_kubo_greenwood(cfg)
   case ('negf', 'bias', 'probe', 'channel')
     call run_negf_transport(cfg)
+  case ('resolved')
+    call run_resolved(cfg)
   case ('exact')
     call run_exact(cfg)
   case ('all')

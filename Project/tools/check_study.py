@@ -12,7 +12,7 @@ NEW = Path(sys.argv[1]).resolve()
 DATA = Path(__file__).resolve().parents[1] / "data"
 CASES = ("pristine", "gapped")
 TABLES = ["kg_neutrality", "contacts", "zener", "onset", "onset_held", "iv_matrix", "iv_subgap", "length",
-          "broadening_1500mV"]
+          "broadening_1500mV", "bands", "dos", "resolved", "thermal"]
 TABLES += [f"{kind}_{case}" for kind in ("trans", "spectra", "iv") for case in CASES]
 TABLES += [f"iv_{case}_25meV" for case in CASES]
 TABLES += [f"kg_{case}_{eta}meV" for case in CASES for eta in ("100", "50", "25", "12.5")]
@@ -55,6 +55,30 @@ def compare(names, reference, produced, floor):
 
 print("\n## Study behind the report\n")
 new = {name: load(name) for name in TABLES}
+bands = new['bands']
+check('bands at Gamma, M and K (eV)', abs(bands[[0, 120, 240], 3:] -
+      np.hypot(np.array([8.1, 2.7, 0])[:, None], [0, 0.2, 0.5])), 1e-6)
+dos = new['dos']
+check('integrated DOS per cell including spin', abs(np.sum(dos[:, 1:], axis=0) * 0.05 - 4), 1e-6)
+for column, gap in ((2, 0.4), (3, 1)):
+    check('DOS inside gap', dos[abs(dos[:, 0]) < gap/2, column], 0)
+resolved = new['resolved']
+if np.any((resolved[:, 1:] < -1e-12) | (resolved[:, 1:] > 1+1e-8)):
+    fail('mode transmission outside the single-channel range')
+check('full-zone momentum grid', abs(resolved[:, 0] - np.arange(1200)/1200), 1e-8)
+check('opposite transverse momenta', abs(resolved[1:, 1:] - resolved[:0:-1, 1:]), 1e-7)
+for col, case in ((1, 'pristine'), (3, 'gapped')):
+    s = new['spectra_' + case]
+    check('mean of resolved modes vs real-energy spectrum',
+          abs(np.mean(resolved[:, col]) - s[s[:, 0] == 0, 4]), 1e-6)
+thermal = new['thermal']
+check('thermal current components sum to ramp current', ratio(thermal[:, 3]+thermal[:, 4], thermal[:, 5]), 1e-7)
+if np.any(thermal[thermal[:, 2] <= thermal[:, 0], 3] != 0):
+    fail('interband current at or below threshold')
+for case, gap in zip(CASES, (0, 1)):
+    t = thermal[(thermal[:, 0] == gap) & (thermal[:, 1] == 300)]
+    iv = new['iv_' + case]
+    check('300 K sweep vs original bias points', abs(t[:, 3:] - iv[np.isin(iv[:, 0], t[:, 2]), 1:5]), 1e-7)
 kg = new["kg_neutrality"]
 check("KG at neutrality vs Dirac closed form", ratio(kg[:, 2], kg[:, 3]), 0.02)
 for case, gap in zip(CASES, (0, 1)):

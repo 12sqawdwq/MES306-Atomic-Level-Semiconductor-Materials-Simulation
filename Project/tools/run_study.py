@@ -93,6 +93,44 @@ def finite_contacts(length, mass, doping):
 
 (OUT / "inputs").mkdir(parents=True, exist_ok=True)
 
+# Band energies in fractional reciprocal coordinates. Removing the phase of
+# the first bond leaves displacements +a1 and -a2 for the other two bonds.
+def band(x, y, gap):
+    return np.hypot(T_HOP * abs(1 + np.exp(2j*np.pi*x) + np.exp(-2j*np.pi*y)), gap / 2)
+
+
+corners = np.array([[0, 0], [0.5, 0], [1/3, 1/3], [0, 0]])  # Gamma, M, K, Gamma
+xy = np.vstack([np.linspace(a, b, 120, endpoint=False) for a, b in zip(corners, corners[1:])] + [corners[-1:]])
+# b1 and b2 enclose 60 degrees; plot against true distance in units of |b1|.
+dx, dy = np.diff(xy, axis=0).T
+distance = np.r_[0, np.cumsum(np.sqrt(dx**2 + dy**2 + dx*dy))]
+save("bands.dat", "s/|b1| k1 k2 positive_energy(eV): gap0 gap0.4 gap1", np.column_stack(
+    [distance, xy, *(band(*xy.T, g) for g in (0, 0.4, 1))]))
+axis = (np.arange(720) + 0.5) / 720
+edges = np.linspace(-8.2, 8.2, 329)
+cols = []
+for gap in (0, 0.4, 1):
+    e = band(axis[:, None], axis[None, :], gap).ravel()
+    counts = sum(np.histogram(sign * e, edges)[0] for sign in (-1, 1))
+    cols.append(2 * counts / (len(e) * np.diff(edges)))  # two spins per state
+save("dos.dat", "bin_center(eV) DOS(states/eV/primitive_cell): gap0 gap0.4 gap1", np.column_stack(
+    [(edges[:-1] + edges[1:]) / 2, *cols]))
+
+cols = []
+for gap in (0, 0.4, 1):
+    s = fortran('resolved', task_mode='resolved', gap_delta=gap, negf_eta=COHERENT, negf_emin=0.0,
+                negf_ne=1, negf_nky=1200, negf_ramp='atom', negf_vmax=1.5)
+    cols.append(s[:, 1])
+save('resolved.dat', 'ky*a/(2*pi) T(E=0,V=1.5): gap0 gap0.4 gap1', np.column_stack([s[:, 0], *cols]))
+
+rows = []
+for gap in (0, 0.1, 0.4, 1):
+    for temp in (100, 150, 200, 250, 300, 350):
+        iv = fortran('exact_iv', task_mode='exact', gap_delta=gap, temp_k=temp, negf_ramp='atom',
+                     negf_nv=3, negf_vmin=0.5, negf_vmax=1.5, negf_ne=2)
+        rows.extend([gap, temp, *row[:5]] for row in iv)
+save('thermal.dat', 'gap(eV) temperature(K) V inter intra ramp fixed (currents in uA)', rows)
+
 # 0. Recursive Green function against inversion of the whole device matrix.
 CHECK = Path(__file__).resolve().parents[1] / "code/examples/check_negf.nml"
 for gap in CASES.values():
