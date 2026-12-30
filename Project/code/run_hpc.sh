@@ -13,9 +13,9 @@ if [[ ${1:-} == --local ]]; then
   cd "$(dirname "$0")"
   export OMP_NUM_THREADS=${OMP_NUM_THREADS:-$(nproc)}
   mkdir -p ../runs
-  run=$(mktemp -d "$(dirname "$PWD")/runs/cloud-XXXXXX")
+  run=$(mktemp -d "$(dirname "$PWD")/runs/local-XXXXXX")
 else
-  cd "${SLURM_SUBMIT_DIR:?Submit from Project/code or use --local in an orb}"
+  cd "${SLURM_SUBMIT_DIR:?Submit from Project/code, or use --local on another machine}"
   export OMP_NUM_THREADS=${SLURM_CPUS_PER_TASK:?Missing CPU allocation}
   mkdir -p ../runs
   run="$(dirname "$PWD")/runs/${SLURM_JOB_ID:?Missing Slurm job ID}"
@@ -23,7 +23,7 @@ else
 fi
 
 # Fail before the long runs rather than after them.
-python3 -c 'import numpy' || { echo "python3 needs NumPy; on an orb, put .venv/bin first in PATH" >&2; exit 1; }
+python3 -c 'import numpy' || { echo "python3 needs NumPy; install it or put an environment that has it first in PATH" >&2; exit 1; }
 
 # Preserve the inputs' relative ../data paths without touching the baseline.
 project=$(dirname "$PWD")

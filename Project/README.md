@@ -1,6 +1,6 @@
 # MES306TC Assessment Project · 调控石墨烯输运性质
 
-The Fortran solver compares pristine and gapped graphene using Kubo–Greenwood conductivity, NEGF transmission, effective sheet conductivity and finite-bias current. See the [source and assistance record](docs/03_transport_validation.md#source-review-for-issue-16) before submission.
+The Fortran solver compares pristine and gapped graphene using Kubo–Greenwood conductivity, NEGF transmission, effective sheet conductivity and finite-bias current.
 
 [Assessment checklist](docs/02_assessment_checklist.md) · [Report PDF](report/report.pdf)
 
@@ -45,6 +45,8 @@ PATH="$PWD/.venv/bin:$PATH" bash Project/code/run_hpc.sh --local
 
 It writes to a new directory in `Project/runs` and fails on any missing table, failed test or changed value. [`run_study.py`](tools/run_study.py) defines the study; [`check_study.py`](tools/check_study.py) defines the tests.
 
+`bash Project/tools/make_package.sh` builds the submission archive from the committed files. [Its README](submission/README.md) replaces this one in the archive.
+
 ## 目录结构
 
 ```text
@@ -74,7 +76,7 @@ The [report](report/report.pdf) uses the tables in [`data/study`](data/study/). 
 
 ## Reproduce the environment
 
-Use an Amp orb for day-to-day work. [Orb setup](../.agents/setup) provides the compiler, system LAPACK, Python plotting environment and pdfLaTeX. Each run prints its own `Project/runs/cloud-*` directory. Read `summary.md` there first.
+Use an Amp orb for day-to-day work. [Orb setup](../.agents/setup) provides the compiler, system LAPACK, Python plotting environment and pdfLaTeX. Each run prints its own `Project/runs/local-*` directory. Read `summary.md` there first.
 
 Use GitHub `main` for source and milestone tracking. On Arch, run these commands from the repository root. They redraw the earlier control figures, so use a working copy.
 
