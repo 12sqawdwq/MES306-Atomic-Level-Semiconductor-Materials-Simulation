@@ -55,7 +55,7 @@ contains
     close(iunit)
 
     open(newunit=iunit, file=trim(cfg%out_prefix)//'_exact_trans.dat', status='replace', action='write')
-    write(iunit, '(A)') '# E(eV) T(E,V)'
+    write(iunit, '(A,F9.5,A)') '# E(eV) T(E,V) at V = ', cfg%negf_vmax, ' V'
     do ie = 1, cfg%negf_ne
       energy = cfg%negf_emin + (ie - 1) * (cfg%negf_emax - cfg%negf_emin) / max(1, cfg%negf_ne - 1)
       write(iunit, '(F14.8, ES18.9E3)') energy, mean_transmission(cfg, energy, cfg%negf_vmax, node, weight)

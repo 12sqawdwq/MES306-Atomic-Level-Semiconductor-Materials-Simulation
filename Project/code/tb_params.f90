@@ -64,6 +64,7 @@ contains
     character(len=8) :: negf_ramp
     integer  :: u, ios
     character(len=200) :: msg
+    real(dp), parameter :: UNSET = -huge(1.0_dp)
 
     namelist /sim_params/ task_mode, out_prefix, a_lat, t_hop, gap_delta, &
          kg_nkx, kg_nky, kg_ne, kg_emin, kg_emax, kg_eta, &
@@ -93,11 +94,12 @@ contains
     negf_eta     = cfg%negf_eta
     temp_k       = cfg%temp_k
     negf_nv      = cfg%negf_nv
-    negf_vmin    = cfg%negf_vmin
-    negf_vmax    = cfg%negf_vmax
+    ! Values left at UNSET were not given in the input file.
+    negf_vmin    = UNSET
+    negf_vmax    = UNSET
     negf_lead_shift = cfg%negf_lead_shift
     negf_ramp    = cfg%negf_ramp
-    negf_bias    = cfg%negf_bias
+    negf_bias    = UNSET
 
     open(newunit=u, file=trim(filename), status='old', action='read', iostat=ios)
     if (ios /= 0) then
@@ -111,6 +113,14 @@ contains
       stop 1
     end if
     close(u)
+
+    if (task_mode == 'channel' .or. task_mode == 'resolved') then
+      if (negf_bias <= UNSET .and. max(negf_vmin, negf_vmax) > UNSET) error stop &
+        "tasks 'channel' and 'resolved' use negf_bias, not negf_vmin or negf_vmax"
+    end if
+    if (negf_vmin <= UNSET) negf_vmin = cfg%negf_vmin
+    if (negf_vmax <= UNSET) negf_vmax = cfg%negf_vmax
+    if (negf_bias <= UNSET) negf_bias = cfg%negf_bias
 
     cfg%task_mode    = task_mode
     cfg%out_prefix   = out_prefix

@@ -263,7 +263,7 @@ contains
   subroutine run_negf_transport(cfg)
     type(sim_config_t), intent(in) :: cfg
     real(dp), allocatable :: egrid(:), trans(:), biased(:)
-    real(dp) :: v, dv, current, fixed
+    real(dp) :: v, dv, current, fixed, window
     real(dp) :: aspect_ratio, g_si, g_g0, sig_si, sig_e2h
     integer :: ie, iv, iunit, nx, spectra
     character(len=256) :: fname, fname_cond, fname_iv
@@ -286,6 +286,11 @@ contains
       write(iunit, '(A)') '# V(V) I_ramp(uA) I_fixed(uA)'
       do iv = 1, cfg%negf_nv
         v = cfg%negf_vmin + (iv - 1) * dv
+        ! Just above threshold the interband window is far narrower than kT.
+        window = abs(v) - abs(cfg%gap_delta)
+        if (window > 0.0_dp .and. egrid(2) - egrid(1) > 0.25_dp * window) print '(A,F8.4,A,F8.4,A)', &
+          'WARNING: at V = ', v, ' V the interband window is only ', window, &
+          " eV wide; refine negf_ne or use task 'exact'"
         call compute_negf_transmission(cfg, v, egrid, biased)
         current = landauer_current(cfg, egrid, biased, v)
         fixed = landauer_current(cfg, egrid, trans, v)
@@ -402,7 +407,7 @@ contains
     integer :: iunit, ik
     real(dp) :: ky
     open(newunit=iunit, file=trim(cfg%out_prefix)//'_resolved.dat', status='replace', action='write')
-    write(iunit, '(A)') '# ky*a/(2*pi) T(E,V,ky)'
+    write(iunit, '(A,F9.5,A,F9.5,A)') '# ky*a/(2*pi) T(E,V,ky) at E = ', cfg%negf_emin, ' eV, V = ', cfg%negf_bias, ' V'
     do ik = 0, cfg%negf_nky - 1
       ky = real(ik, dp) / cfg%negf_nky
       write(iunit, '(2ES22.12E3)') ky, channel_transmission(cfg, cfg%negf_emin, ky, cfg%negf_bias)
