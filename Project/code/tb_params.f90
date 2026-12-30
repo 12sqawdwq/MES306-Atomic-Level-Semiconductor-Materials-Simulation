@@ -114,6 +114,7 @@ contains
     end if
     close(u)
 
+    if (.not. all(ieee_is_finite([negf_vmin, negf_vmax, negf_bias]))) error stop 'Input values must be finite numbers'
     if (task_mode == 'channel' .or. task_mode == 'resolved') then
       if (negf_bias <= UNSET .and. max(negf_vmin, negf_vmax) > UNSET) error stop &
         "tasks 'channel' and 'resolved' use negf_bias, not negf_vmin or negf_vmax"
