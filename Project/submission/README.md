@@ -1,6 +1,6 @@
 # MES306TC project: conductivity, transmission and I–V of gapped graphene
 
-The report is `report/report.pdf`; its Appendix E lists the Fortran program. The source files are in `code/`. Commands in the report and here start from the folder that contains `Project/`.
+The report is `report/MES306TCcw2-ZiyuZhao-2362409.pdf`; its Appendix E lists the Fortran program. The source files are in `code/`. Commands in the report and here start from the folder that contains `Project/`.
 
 ## Build and run
 
@@ -19,11 +19,11 @@ Each input in `code/examples` is one case. The program prints a key value and th
 | KG conductivity | `tb_kubo.f90` | `conductivity_kg_*` | `*_kubo.dat`, column 4: σ in e²/h | Fig. 2a |
 | NEGF conductivity | `tb_negf.f90` | `conductivity_negf_*` | `*_channel.dat`, column 3: GL/W in e²/h | Fig. 2b |
 | Transmission, zero bias | `tb_negf.f90` | `conductivity_negf_*` | `*_channel.dat`, column 2: T(E) | Fig. 2b |
-| Transmission, 2 V bias | `tb_exact.f90` | `iv_exact_*` | `*_exact_trans.dat`, column 2: T(E,V) | Fig. 6 |
-| I–V | `tb_exact.f90` | `iv_exact_*` | `*_exact_iv.dat`, columns 4 and 5: ramp and fixed current in µA | Fig. 8, Table 2 |
+| Transmission, 2 V bias | `tb_exact.f90` | `iv_exact_*` | `*_exact_trans.dat`, column 2: T(E,V) | Fig. 3 |
+| I–V | `tb_exact.f90` | `iv_exact_*` | `*_exact_iv.dat`, columns 4 and 5: ramp and fixed current in µA | Fig. 4, Table 1 |
 | Tunable gap | `tb_model.f90` | `gap_delta` in any input, in eV | | Eq. 1 |
 
-Other inputs: `bands` (Fig. 9), `resolved` (Fig. 12), `doped_leads` (Fig. 5), `iv_matrix_*` (the I–V with the matrix solver) and `check_negf` (test of the recursion). `main.f90` lists all tasks. `input_pristine.nml` and `input_gap1.0.nml` are coarse controls with 25 meV broadening, not the source of the report's results.
+Other inputs: `bands` (Fig. 9), `resolved` (Fig. 12), `doped_leads` (Fig. 7), `iv_matrix_*` (the I–V with the matrix solver) and `check_negf` (test of the recursion). `main.f90` lists all tasks. `input_pristine.nml` and `input_gap1.0.nml` are coarse controls with 25 meV broadening, not the source of the report's results.
 
 ## Compute every result
 
@@ -57,6 +57,6 @@ cd Project/code && sbatch run_hpc.sh          # about 4 minutes on 16 cores
 | `code/` | Fortran source, build and run scripts, inputs |
 | `data/study/` | Tables behind the report |
 | `data/`, `data/m2/` | Control tables with finite broadening |
-| `figures/study/` | Figures, drawn by `tools/study.gp` with Gnuplot |
+| `figures/study/` | Figures, drawn by `tools/study.gp` with Gnuplot. File numbers follow the script: `fig3` to `fig8` are Figs. 5, 6, 7, 3, 8 and 4 of the report |
 | `report/` | Report and its LaTeX source |
 | `tools/` | Python tests and the Gnuplot script for the figures |

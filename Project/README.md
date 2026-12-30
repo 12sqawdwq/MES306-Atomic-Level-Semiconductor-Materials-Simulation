@@ -2,7 +2,7 @@
 
 The Fortran solver compares pristine and gapped graphene using Kubo–Greenwood conductivity, NEGF transmission, effective sheet conductivity and finite-bias current.
 
-[Assessment checklist](docs/02_assessment_checklist.md) · [Report PDF](report/report.pdf)
+[Assessment checklist](docs/02_assessment_checklist.md) · [Report PDF](report/MES306TCcw2-ZiyuZhao-2362409.pdf)
 
 ## Get the report's results
 
@@ -19,9 +19,9 @@ Each run prints the output files it wrote and one key value. They appear in `Pro
 |---|---|---|---|---|
 | KG conductivity | [`tb_kubo.f90`](code/tb_kubo.f90) | `conductivity_kg_pristine`, `conductivity_kg_gapped` | `*_kubo.dat`, column 4: σ in e²/h | Fig. 2a |
 | NEGF conductivity | [`tb_negf.f90`](code/tb_negf.f90) | `conductivity_negf_pristine`, `conductivity_negf_gapped` | `*_channel.dat`, column 3: GL/W in e²/h | Fig. 2b |
-| NEGF transmission, zero bias | [`tb_negf.f90`](code/tb_negf.f90) | same as above | `*_channel.dat`, column 2: T(E) | Eq. 6 |
-| NEGF transmission, 2 V bias | [`tb_exact.f90`](code/tb_exact.f90) | `iv_exact_pristine`, `iv_exact_gapped` | `*_exact_trans.dat`, column 2: T(E,V) | Fig. 6 |
-| I–V | [`tb_exact.f90`](code/tb_exact.f90) | same as above | `*_exact_iv.dat`, columns 4 and 5: ramp and fixed current in µA | Fig. 8, Table 2 |
+| NEGF transmission, zero bias | [`tb_negf.f90`](code/tb_negf.f90) | same as above | `*_channel.dat`, column 2: T(E) | Fig. 2b, Eq. 6 |
+| NEGF transmission, 2 V bias | [`tb_exact.f90`](code/tb_exact.f90) | `iv_exact_pristine`, `iv_exact_gapped` | `*_exact_trans.dat`, column 2: T(E,V) | Fig. 3 |
+| I–V | [`tb_exact.f90`](code/tb_exact.f90) | same as above | `*_exact_iv.dat`, columns 4 and 5: ramp and fixed current in µA | Fig. 4, Table 1 |
 | Tunable gap | [`tb_model.f90`](code/tb_model.f90) | `gap_delta` in any input, in eV | | Eq. 1 |
 
 Four more inputs support the report. `doped_leads` gives GL/W near 4/π and a Fano factor near 1/3. `iv_matrix_pristine` and `iv_matrix_gapped` repeat the I–V with the general matrix solver. `check_negf` tests the recursive Green function against inversion of the whole device matrix; it prints its result and writes no file.
@@ -34,7 +34,7 @@ To rebuild the figures and the PDF from the saved tables, run from `Project` wit
 
 ```bash
 for n in $(seq 1 17); do gnuplot -c tools/study.gp "$n"; done
-cd report && pdflatex -halt-on-error report.tex && pdflatex -halt-on-error report.tex
+cd report && for i in 1 2 3; do pdflatex -halt-on-error -jobname=MES306TCcw2-ZiyuZhao-2362409 report.tex; done
 ```
 
 To compute every table and check the numbers quoted in the report, run this from the repository root. It needs only GNU Fortran and takes about 20 minutes on four cores:
@@ -72,7 +72,7 @@ Project/
 
 ## 进度追踪
 
-The [report](report/report.pdf) uses the tables in [`data/study`](data/study/). The [review notes](docs/04_coherent_limit_review.md) list the earlier claims it withdraws. The tables in `data/` and [`data/m2/`](data/m2/) are finite-broadening controls, described in the [M2 notes](docs/03_transport_validation.md). See [the checklist](docs/02_assessment_checklist.md) for outstanding submission checks.
+The [report](report/MES306TCcw2-ZiyuZhao-2362409.pdf) uses the tables in [`data/study`](data/study/). The [review notes](docs/04_coherent_limit_review.md) list the earlier claims it withdraws. The tables in `data/` and [`data/m2/`](data/m2/) are finite-broadening controls, described in the [M2 notes](docs/03_transport_validation.md). See [the checklist](docs/02_assessment_checklist.md) for outstanding submission checks.
 
 | Phase | Scope |
 |---|---|

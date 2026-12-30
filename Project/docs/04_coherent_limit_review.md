@@ -1,6 +1,6 @@
 # Adversarial review: what the earlier report measured
 
-The solver was correct, but the earlier report read the numerical broadening η as physics. Its headline ratios change by orders of magnitude when η is removed. The [current report](../report/report.pdf) replaces them with results that hold as η → 0 and tests the main ones against closed forms.
+The solver was correct, but the earlier report read the numerical broadening η as physics. Its headline ratios change by orders of magnitude when η is removed. The [current report](../report/MES306TCcw2-ZiyuZhao-2362409.pdf) replaces them with results that hold as η → 0 and tests the main ones against closed forms.
 
 ## Claims withdrawn
 
@@ -36,26 +36,26 @@ The full workflow needs Python 3 with NumPy, GNU Fortran and LAPACK. Tables must
 |---|---|---|
 | 1 | none | Schematic |
 | 2 | `kg_*_50meV`, `trans_*` | 750² mesh; uniform four-cell device, 8000 transverse points |
-| 3 | `gap_sweep` | Six gaps, conductivities at 1 eV and transport at 1.5 V, divided by pristine values |
-| 4 | `kg_neutrality`, `trans_gapped` | 3000² mesh below η = 50 meV |
-| 5 | `contacts` | Doped leads, 4 to 128 cells, η = 1 µeV |
-| 6, 8 | `spectra_*`, `iv_*` | Atom-resolved ramp without broadening; 25 meV symbols from the matrix solver |
-| 7 | `zener`, `onset` | Matrix solver at η = 1 µeV; solver without broadening |
+| 3, 4 | `spectra_*`, `iv_*` | Atom-resolved ramp without broadening; 25 meV symbols from the matrix solver |
+| 5 | `gap_sweep` | Six gaps, conductivities at 1 eV and transport at 1.5 V, divided by pristine values |
+| 6 | `kg_neutrality`, `trans_gapped` | 3000² mesh below η = 50 meV |
+| 7 | `contacts` | Doped leads, 4 to 128 cells, η = 1 µeV |
+| 8 | `zener`, `onset` | Matrix solver at η = 1 µeV; solver without broadening |
 
 ## Figure and table index
 
-File stems refer to [`data/study`](../data/study/). Appendix C of the [report](../report/report.pdf) holds the supporting results and Appendix D the working record.
+File stems refer to [`data/study`](../data/study/). Appendix C of the [report](../report/MES306TCcw2-ZiyuZhao-2362409.pdf) holds the supporting results and Appendix D the working record. The PDF files in `figures/study` keep the numbers of `study.gp`: `fig3` to `fig8` are Figs. 5, 6, 7, 3, 8 and 4 of the report. Other numbers agree.
 
 | Item | Question | Marking item | Evidence |
 |---|---|---|---|
 | Fig. 1 | Which sites and contacts move under bias? | Methods | Lattice schematic |
 | Fig. 2 | How does the gap change each conductivity? | KG and NEGF conductivity | `kg_*_50meV`, `trans_*` |
-| Fig. 3 | Which observable falls fastest relative to pristine graphene? | All four calculations | `gap_sweep` |
-| Fig. 4 | What survives as the width vanishes? | KG and transmission | `kg_neutrality`, `trans_gapped` |
-| Fig. 5 | When do doped leads reproduce the neutral KG value? | NEGF conductivity | `contacts` |
-| Fig. 6 | Where do the biased leads share propagating modes? | Transmission | `spectra_*` |
-| Fig. 7 | When do the field and threshold laws apply? | Transmission and I–V | `zener`, `onset` |
-| Fig. 8 | How much does moving the bands change the current? | I–V | `iv_*` |
+| Fig. 3 | Where do the biased leads share propagating modes? | Transmission | `spectra_*` |
+| Fig. 4 | How much does moving the bands change the current? | I–V | `iv_*` |
+| Fig. 5 | Which observable falls fastest relative to pristine graphene? | All four calculations | `gap_sweep` |
+| Fig. 6 | What survives as the width vanishes? | KG and transmission | `kg_neutrality`, `trans_gapped` |
+| Fig. 7 | When do doped leads reproduce the neutral KG value? | NEGF conductivity | `contacts` |
+| Fig. 8 | When do the field and threshold laws apply? | Transmission and I–V | `zener`, `onset` |
 | Fig. 9 | How do saddle points and valley curvature affect the DOS? | KG mechanism | `bands`, `dos` |
 | Fig. 10 | Does rescaling by the width collapse the KG curves? | KG conductivity | `kg_*meV` |
 | Fig. 11 | Which quantity is independent of length? | NEGF conductivity | `length` |
@@ -65,8 +65,8 @@ File stems refer to [`data/study`](../data/study/). Appendix C of the [report](.
 | Fig. 15 | What changes with the potential profile? | Transmission and I–V | `zener`, `onset_held` |
 | Fig. 16 | Is the leakage a broadening effect? | I–V | `iv_subgap`, `broadening_1500mV` |
 | Fig. 17 | Which current peaks did the narrow window exclude? | I–V | `window` |
-| Table 1 | Do all four observables fall at the same rate across six gaps? | All four calculations | `gap_sweep` |
-| Table 2 | How large are the fixed and ramp currents? | I–V | `iv_pristine`, `iv_gapped` |
+| Table 1 | How large are the fixed and ramp currents? | I–V | `iv_pristine`, `iv_gapped` |
+| Table 2 | Do all four observables fall at the same rate across six gaps? | All four calculations | `gap_sweep` |
 | Table 3 | What sets the conductivity scale in each method? | Discussion | Eqs. 3, 6–8 |
 | Table 4 | What do measured gaps imply for a device? | Discussion | Cited measurements and Eqs. 8, 10 |
 | Table 5 | Which independent checks test the solvers? | Methods and code | `check_negf`, `check_study.py` |

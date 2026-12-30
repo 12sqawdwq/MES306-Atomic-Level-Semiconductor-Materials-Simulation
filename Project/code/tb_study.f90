@@ -207,7 +207,7 @@ contains
   end subroutine bands_and_dos
 
   subroutine kubo_broadening()
-    ! Figs. 2a, 4a and 10, and one mesh that is too coarse.
+    ! Figs. 2a, 6a and 10, and one mesh that is too coarse.
     real(dp), parameter :: ETAS(4) = [0.1_dp, 0.05_dp, 0.025_dp, 0.0125_dp]
     character(len=4), parameter :: LABEL(4) = ['100 ', '50  ', '25  ', '12.5']
     type(sim_config_t) :: c
@@ -236,7 +236,7 @@ contains
   end subroutine kubo_broadening
 
   subroutine equilibrium_spectra()
-    ! Figs. 2b and 4b.
+    ! Figs. 2b and 6b.
     real(dp), parameter :: ETAS(3) = [0.025_dp, 1.0e-3_dp, COHERENT]
     type(sim_config_t) :: c
     real(dp) :: e(301), rows(5, 301)
@@ -257,7 +257,7 @@ contains
   end subroutine equilibrium_spectra
 
   subroutine gap_sweep()
-    ! Table 1 and Fig. 3.
+    ! Table 2 and Fig. 5.
     real(dp), parameter :: G(6) = [0.0_dp, 0.1_dp, 0.2_dp, 0.4_dp, 0.7_dp, 1.0_dp]
     type(sim_config_t) :: c
     real(dp) :: rows(6, 6), e(1), sxx(1), syy(1), t, fano, current(5), midgap(1)
@@ -326,7 +326,7 @@ contains
   end subroutine temperature
 
   subroutine doped_contacts()
-    ! Figs. 5 and 13.
+    ! Figs. 7 and 13.
     real(dp), parameter :: G(7) = [0.0_dp, 0.0_dp, 0.0_dp, 0.1_dp, 0.2_dp, 0.4_dp, 1.0_dp]
     real(dp), parameter :: SHIFT(7) = [-0.5_dp, -1.0_dp, -1.5_dp, -1.0_dp, -1.0_dp, -1.0_dp, -1.0_dp]
     type(sim_config_t) :: c
@@ -351,7 +351,7 @@ contains
   end subroutine doped_contacts
 
   subroutine landau_zener()
-    ! Figs. 7a and 15a: midgap transmission against Eq. 10 for two profiles.
+    ! Figs. 8a and 15a: midgap transmission against Eq. 10 for two profiles.
     real(dp), parameter :: G(3) = [0.0_dp, 0.4_dp, 1.0_dp]
     character(len=5), parameter :: RAMP(2) = ['atom ', 'layer']
     type(sim_config_t) :: c
@@ -380,7 +380,7 @@ contains
   end subroutine landau_zener
 
   subroutine biased_spectra_and_currents()
-    ! Figs. 6 and 8, Table 2 (no broadening).
+    ! Figs. 3 and 4, Table 1 (no broadening).
     real(dp) :: spectra(6, 801), sweep(6, 161)
     integer :: i, j, k
     do i = 1, 2
@@ -398,7 +398,7 @@ contains
   end subroutine biased_spectra_and_currents
 
   subroutine threshold()
-    ! Figs. 7b and 15b: interband current just above eV = gap, for both polarities.
+    ! Figs. 8b and 15b: interband current just above eV = gap, for both polarities.
     ! 'held' repeats it with the channel potential frozen at threshold.
     type(sim_config_t) :: c
     real(dp) :: rows(8, 290), held(7, 10), det(3, 5), delta, v, live(5), frozen(5), log_scale
@@ -433,7 +433,7 @@ contains
   end subroutine threshold
 
   subroutine matrix_currents()
-    ! Table 8, the 25 meV symbols of Fig. 8, and Figs. 16a and 17.
+    ! Table 8, the 25 meV symbols of Fig. 4, and Figs. 16a and 17.
     integer, parameter :: NKY(3) = [2000, 4000, 2000], NE(3) = [401, 401, 801]
     real(dp), parameter :: ETAS(5) = [1.0e-4_dp, 1.0e-5_dp, 1.0e-6_dp, 1.0e-7_dp, 1.0e-9_dp]
     real(dp) :: rows(6, 30), v5(5), v9(9), i5(2, 5), i9(2, 9), i1(2, 1), subgap(3, 5), window(6, 2001)
@@ -536,7 +536,7 @@ contains
   end subroutine length_scaling
 
   subroutine scales()
-    ! Table 4, and the lengths and the broadening quoted in Sections 3.2 and 4.1.
+    ! Table 4, and the lengths and the broadening quoted in Sections 4.1 and 4.3.
     real(dp), parameter :: G(6) = [0.014_dp, 0.017_dp, 0.030_dp, 0.040_dp, 0.053_dp, 1.0_dp]
     real(dp) :: rows(5, 6), low, high, u, m, kt
     integer :: i

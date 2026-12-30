@@ -92,7 +92,7 @@ contains
   end function pick
 
   subroutine conductivity()
-    ! Section 3.1, Table 1, Section 4.1.
+    ! Sections 3.1, 3.2, 3.4 and 4.1 to 4.3, Tables 2 and 4.
     real(dp), allocatable :: s(:, :), p(:, :), g(:, :), l(:, :), m(:, :), k(:, :)
     call load('gap_sweep', 6, s)
     call claim('KG conductivity, 1 eV, pristine (e2/h)', s(2, 1), 20.1_dp, 0.1_dp)
@@ -138,7 +138,7 @@ contains
   end subroutine conductivity
 
   subroutine off_state()
-    ! Section 3.2.
+    ! Section 4.3.
     real(dp), allocatable :: k(:, :), g(:, :), w(:, :), m(:, :)
     call load('kg_neutrality', 4, k)
     call claim('neutral KG, pristine, eta 100 meV', pick(k, [1, 2], [0.0_dp, 0.1_dp], 3), 1.275_dp, 0.001_dp)
@@ -160,7 +160,7 @@ contains
   end subroutine off_state
 
   subroutine contacts()
-    ! Section 3.3.
+    ! Section 4.4.
     real(dp), allocatable :: c(:, :)
     call load('contacts', 9, c)
     call claim('doped leads, 128 cells, shift -0.5 eV', pick(c, [1, 2, 3], [0.0_dp, -0.5_dp, 128.0_dp], 6), &
@@ -187,7 +187,7 @@ contains
   end subroutine contacts
 
   subroutine tunnelling()
-    ! Sections 3.4 and 3.5, Appendix B.
+    ! Sections 3.2, 4.5 and 4.6, Appendix B.
     real(dp), allocatable :: s(:, :), z(:, :), o(:, :), h(:, :), d(:, :), ratio(:), polarity(:)
     real(dp) :: first(5, 2), r, r_old
     integer :: i, j, k
@@ -254,7 +254,7 @@ contains
   end subroutine tunnelling
 
   subroutine currents()
-    ! Section 3.6 and Table 2.
+    ! Sections 3.3 and 4.3, Table 1.
     real(dp), allocatable :: p(:, :), g(:, :), b(:, :), s(:, :), sweep(:, :)
     call load('iv_pristine', 6, p)
     call load('iv_gapped', 6, g)

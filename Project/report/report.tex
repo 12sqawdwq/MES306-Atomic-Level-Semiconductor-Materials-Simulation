@@ -6,9 +6,9 @@
 \definecolor{paper}{HTML}{F1F4F6}
 \lstset{basicstyle=\ttfamily\footnotesize,backgroundcolor=\color{paper},columns=fullflexible,keepspaces=true,breaklines=true,showstringspaces=false,frame=none,xleftmargin=5pt,xrightmargin=5pt,aboveskip=6pt,belowskip=6pt}
 \definecolor{ink}{HTML}{174576}
-\usepackage[colorlinks,citecolor=ink,urlcolor=ink,linkcolor=ink,pdftitle={Broadening, contacts and interband tunnelling in gapped graphene}]{hyperref}
+\usepackage[colorlinks,citecolor=ink,urlcolor=ink,linkcolor=ink,pdftitle={Effect of a band gap on conductivity, transmission and current in graphene}]{hyperref}
 \pagestyle{fancy}\fancyhf{}
-\lhead{\small MES306TC \quad Atomic-level semiconductor materials simulation}
+\lhead{\small MES306TC \quad Atomic-Level Materials Simulation}
 \rhead{\small\thepage}
 \setlength{\parindent}{1.2em}\setlength{\parskip}{1pt}
 \setlength{\textfloatsep}{12pt}\setlength{\floatsep}{12pt}
@@ -27,21 +27,50 @@
 \DeclareMathOperator{\Tr}{Tr}
 \DeclareMathOperator{\sech}{sech}
 \begin{document}
+% Cover sheet: unnumbered, so the report still starts on page 1.
+\hypersetup{pageanchor=false}
+\begin{titlepage}
+\centering
+\vspace*{18mm}
+{\Large Xi'an Jiaotong--Liverpool University\par}\vspace{3mm}
+{\large School of Chips\par}
+\vspace{26mm}
+{\large MES306TC \quad Atomic-Level Materials Simulation\par}\vspace{3mm}
+{\large Practical Project: Individual Report\par}
+\vspace{14mm}
+{\color{ink}\rule{\linewidth}{0.8pt}\par}\vspace{7mm}
+{\LARGE\bfseries Effect of a band gap on conductivity,\\[2pt] transmission and current in graphene:\\[2pt] Kubo--Greenwood and NEGF compared\par}
+\vspace{6mm}{\color{ink}\rule{\linewidth}{0.8pt}\par}
+\vspace{24mm}
+{\large\renewcommand{\arraystretch}{1.6}
+\begin{tabular}{@{}>{\bfseries}l@{\hspace{12mm}}l@{}}
+Student name&Ziyu Zhao\\
+Student ID&2362409\\
+Module code&MES306TC\\
+Lecturer&Kenan Song\\
+Academic year&2026/27\\
+\end{tabular}\par}
+\vfill
+\end{titlepage}
+\hypersetup{pageanchor=true}
+\setcounter{page}{1}
 \suppressfloats[t]
 
 \begin{center}
-{\Large\bfseries Broadening, contacts and interband tunnelling in gapped graphene:\\[2pt] a critical comparison of Kubo--Greenwood and NEGF transport\par}\vspace{6pt}
+{\Large\bfseries Effect of a band gap on conductivity, transmission and\\[2pt] current in graphene: Kubo--Greenwood and NEGF compared\par}\vspace{6pt}
 Ziyu Zhao (Student ID: 2362409)
 \end{center}
 
 \begin{quote}\small
-\textbf{Abstract.} A band gap should switch graphene off, but a calculated on/off ratio can reflect the numerical broadening $\eta$ instead of the gap. Fortran Kubo--Greenwood (KG) and non-equilibrium Green's function (NEGF) codes give the conductivity, transmission and current of pristine and gapped ($\Delta=1$~eV) graphene, and closed forms test the main results. The gap lowers the conductivity at 1~eV from 20.1 to 15.1~$\eh$ in KG ($\eta=50$~meV) and from 3.83 to 3.30~$\eh$ in NEGF (1.70~nm channel). It lowers the current at 1.5~V from 7.75 to 0.603~$\mu$A per 2.46~\AA{} of width when the bands follow the bias. The off-state is less certain. In KG the gapped conductivity at neutrality is $(4/\pi)(\eta/m)^2\,\eh$ for $\eta\ll m=\Delta/2$, so $\eta$ sets it. In NEGF, $\eta=25$~meV raises the gapped current at 0.5~V by a factor of $4\times10^6$. A solver that needs no broadening removes this error. It shows that interband current opens continuously at $eV=\Delta$, as $(eV-\Delta)^{5/2}$ with a prefactor fixed by the lattice. Doped leads give the pristine channel a conductivity near $4/\pi\,\eh$, the KG number, although the two limits differ. For the 14--40~meV gaps reported for graphene on boron nitride, the gap alone suppresses thermal carriers only weakly at 300~K.
+\textbf{Abstract.} This report calculates how a tunable band gap changes the conductivity, transmission coefficient and $I$--$V$ curve of graphene. The transport codes are written in Fortran, and closed forms test the main results. A gap of $\Delta=1$~eV lowers the conductivity at 1~eV from 20.1 to 15.1~$\eh$ in the Kubo--Greenwood (KG) method (broadening $\eta=50$~meV) and from 3.83 to 3.30~$\eh$ in the non-equilibrium Green's function (NEGF) method (1.70~nm channel). At 1.5~V, when the bands follow the bias, it lowers the midgap transmission from 0.106 to 0.024 and the current from 7.75 to 0.603~$\mu$A per 2.46~\AA{} of width. The two methods answer different questions. KG describes a sheet with a chosen carrier lifetime, and NEGF describes a channel with chosen contacts and length. Both can give a pristine conductivity near $4/\pi\,\eh$ at neutrality, but in different limits. In real graphene a substrate that makes the two sublattices inequivalent can open a gap. For the 14--40~meV gaps reported on boron nitride, the gap alone suppresses thermal carriers only weakly at 300~K. The calculated off-state needs care. In KG the gapped conductivity at neutrality is $(4/\pi)(\eta/m)^2\,\eh$ for $\eta\ll m=\Delta/2$, so $\eta$ sets it. In NEGF, $\eta=25$~meV raises the gapped current at 0.5~V by a factor of $4\times10^6$. A solver that needs no broadening removes this error and shows that the interband current opens continuously at $eV=\Delta$, as $(eV-\Delta)^{5/2}$.
+
+\smallskip\noindent\textbf{Code.} \url{https://github.com/12sqawdwq/MES306-Graphene-Transport-Code} (Appendix~\ref{sec:source}).
 \end{quote}
 
 \section{Introduction}
 A transistor needs a large ratio between its on and off currents. Graphene conducts well \cite{novoselov}, but it has no band gap and cannot be switched off \cite{neto}. Making its two sublattices inequivalent opens a gap $\Delta$ \cite{gio,hunt}. How strongly this gap suppresses conduction in a calculation depends on the quantity computed and on inputs that are not properties of graphene. The Kubo--Greenwood (KG) formula gives the conductivity of an infinite sheet and needs a broadening $\eta$. The non-equilibrium Green's function (NEGF) method gives the conductance of a finite channel and needs a model of the contacts and of the potential.
 
-The report compares four quantities for pristine and gapped graphene. Figure~\ref{fig:cond} shows the conductivity from both methods and the transmission at zero bias. Figure~\ref{fig:bias} shows the transmission under bias, and Fig.~\ref{fig:iv} and Table~\ref{tab:iv} the $I$--$V$ curves. Table~\ref{tab:pairs} and Fig.~\ref{fig:sweep} follow all four from $\Delta=0$ to 1~eV. Three questions guide the discussion. How much of the calculated off-state survives as $\eta\to0$? Why do both methods give $4/\pi$ at neutrality in certain limits? What carries current through a gapped channel under bias?
+Section~\ref{sec:results} gives the required results for pristine and gapped graphene: the conductivity from both methods (Fig.~\ref{fig:cond}), the transmission coefficient at zero and finite bias (Figs.~\ref{fig:cond}b and~\ref{fig:bias}) and the $I$--$V$ curves (Fig.~\ref{fig:iv}, Table~\ref{tab:iv}). Table~\ref{tab:pairs} and Fig.~\ref{fig:sweep} then follow all four quantities from $\Delta=0$ to 1~eV. Section~\ref{sec:discussion} first compares the two methods and describes how to open a gap in real graphene. It then asks three further questions. How much of the calculated off-state survives as $\eta\to0$? Why do both methods give $4/\pi$ at neutrality in certain limits? What carries current through a gapped channel under bias?
 
 \section{Model and methods}
 \fig{fig1}{\textbf{a}, NEGF geometry. Filled and open circles are sublattices A ($+m$) and B ($-m$). The dashed box is one four-atom cell. \textbf{b}, Band edges of the uniform device with a linear ramp at $eV>\Delta$. Both leads have open modes in the shaded window, so electrons can tunnel from valence to conduction band. \textbf{c}, Neutral gapped channel between $n$-doped leads.}{fig:model}
@@ -71,8 +100,6 @@ T(E,V)=\frac1{N_y}\sum_{k_y}\Tr\bigl[\Gamma_LG_{1N}\Gamma_RG_{1N}^\dagger\bigr],
 I(V)=\frac{2e}{h}\int T(E,V)\,[f_L(E)-f_R(E)]\,dE.\label{eq:negf}
 \end{equation}
 The Fermi functions $f_{L,R}$ have chemical potentials $\mu_{L,R}=\pm eV/2$ and temperature $\Theta=300$~K. At zero temperature the conductance is $G=(2e^2/h)T(E,0)$. The \emph{NEGF conductivity} quoted here is $\sigma_{\rm NEGF}=GL/W$, the conductivity of a uniform sheet with the same conductance. It is the quantity to set beside $\sigma_{\rm KG}$, but it depends on $L$ and on the contacts and is not a material constant.
-
-The conductance gives the average current but not how steadily it flows. An electron that meets a barrier either crosses or returns, so the charge arrives at random times and the current fluctuates. This is shot noise. The Fano factor compares it with the noise of electrons that arrive independently. It is 0 for perfectly transmitted modes, 1 for weak tunnelling and 1/3 for a diffusive metal. One matrix element connects neighbouring cells at each $k_y$, so there is at most one mode with transmission $T_{k_y}$, and the zero-temperature Fano factor is $\sum T_{k_y}(1-T_{k_y})/\sum T_{k_y}$.
 
 \topic{Contacts and bias.}In the \emph{uniform device} the leads are the same material as the channel. In the \emph{doped-lead device} both lead bands are shifted by $-0.5$ to $-1.5$~eV while the channel stays neutral (Fig.~\ref{fig:model}c). Two bias models are used. The \emph{fixed profile} keeps $T(E,0)$ and moves only the chemical potentials. In the \emph{ramp} the lead bands follow $\mu_{L,R}$ and the potential falls linearly with atomic position (Fig.~\ref{fig:model}b). It represents an unscreened channel. Neither model is self-consistent.
 
@@ -113,93 +140,37 @@ Weight the two incident fluxes by $f_L$ and $f_R$, subtract and count both spins
 \[
  G(\Theta)=\frac{2e^2}{h}\int T(E,0)\left(-\frac{\partial f}{\partial E}\right)dE.
 \]
-The voltage derivative of transmission multiplies a vanishing occupation difference at equilibrium. At finite bias it matters: using only $T(E,0)$ removes the motion of the electrode band edges. Appendix~\ref{sec:windows} shows how the integration intervals move, and Appendix~\ref{sec:grid} checks the current against the saved spectra.
+The voltage derivative of transmission multiplies a vanishing occupation difference at equilibrium. At finite bias it matters: using only $T(E,0)$ removes the motion of the electrode band edges. Appendix~\ref{sec:windows} shows how the integration intervals move, and Appendix~\ref{sec:grid} compares the currents from two solvers with different integration methods.
 
-\section{Results}
-\subsection{Conductivity of pristine and gapped graphene}
+\subsection{Parallel implementation and HPC runs}\label{sec:parallel}
+Both methods repeat the same small calculation at many independent points, so the Fortran code shares these points among OpenMP threads. Appendix~\ref{sec:source} lists the parallel loops.
+
+\topic{Kubo--Greenwood.}Each wavevector in Eq.~(\ref{eq:kg}) can be treated separately. The code divides the rows of the $k$ mesh among the threads. Each thread has its own Hamiltonian, velocity matrices and eigenvectors, and adds its contribution to a private copy of $\sigma(E)$. An OpenMP reduction sums these copies at the end, so no two threads write to the same element.
+
+\topic{NEGF.}Each energy in Eq.~(\ref{eq:negf}) is independent. A thread takes one energy, sums $T$ over $k_y$ and stores the result in its own element of the spectrum. The number of decimation steps varies with energy, so the energies are handed out dynamically to keep all threads busy. Time reversal gives $T(k_y)=T(-k_y)$, which halves the number of $k_y$ points. The recursion keeps only $4\times4$ blocks, so each thread needs little memory. The solver without broadening shares its energy quadrature points in the same way and combines the partial currents by a reduction.
+
+\topic{Cluster runs.}The complete study ran on one node of the university cluster as a Slurm job with 16 threads. It took 3~min 25~s with GNU Fortran 8.5.0 and reproduced all 115 numbers checked by the task \texttt{claims}. A second job compared every table with the stored tables. All agreed within the relative tolerance of $10^{-5}$. The loops use shared memory, so one job is limited to one node. Since the points are independent, they could also be divided among nodes with MPI.
+
+\section{Results}\label{sec:results}
+\subsection{Conductivity from Kubo--Greenwood and NEGF}\label{sec:cond}
 \fig{fig2}{Zero-temperature conductivity of pristine and gapped graphene from both methods. \textbf{a}, KG for an infinite sheet with $\eta=50$~meV. \textbf{b}, NEGF for the uniform device with $N=4$. Lines: $\eta=1$~$\mu$eV. Symbols: $\eta=25$~meV. At zero bias $GL/W$ is proportional to the transmission, which the right axis of \textbf{b} gives. The two left scales are set by different inputs: the lifetime in \textbf{a} and the channel length in \textbf{b}.}{fig:cond}
-The 1~eV gap suppresses conduction for $|E|<0.5$~eV in both calculations (Fig.~\ref{fig:cond}). The KG curve retains a broadening tail of 0.33~$\eh$ at 0.475~eV. At $E=1$~eV, KG with $\eta=50$~meV gives 20.1 (pristine) and 15.1~$\eh$ (gapped). NEGF with $L=1.70$~nm gives 3.83 and 3.30~$\eh$, from transmissions of 0.277 and 0.238.
-\begin{table}[t]\centering\small
-\caption{Gap sweep for the four transport observables. Both conductivities are at $E_F=1$ eV, zero bias and zero temperature, in $\eh$ (KG: 50 meV broadening; NEGF: 1 $\mu$eV). The uniform device has four cells, $L=1.70$ nm. The last three columns use 1.5 V and zero numerical broadening. $T$ is at midgap with the atomic ramp. Currents are in $\mu$A per 2.46~\AA{} at 300 K.}\label{tab:pairs}
-\begin{tabular}{@{}rrrrrr@{}}\toprule
-$\Delta$ (eV)&$\sigma_{\rm KG}$&$GL/W$&$T(0,V)$&$I_{\rm ramp}$&$I_{\rm fixed}$\\\midrule
-0 & 20.06 & 3.835 & 0.10581 & 7.752 & 11.966\\
-0.1 & 20.01 & 3.828 & 0.10367 & 7.397 & 11.759\\
-0.2 & 19.86 & 3.810 & 0.09908 & 6.693 & 11.287\\
-0.4 & 19.26 & 3.755 & 0.08385 & 4.839 & 9.843\\
-0.7 & 17.61 & 3.582 & 0.05296 & 2.190 & 6.967\\
-1.0 & 15.06 & 3.305 & 0.02391 & 0.603 & 3.843\\\bottomrule
-\end{tabular}\end{table}
+The 1~eV gap suppresses conduction for $|E|<0.5$~eV in both calculations (Fig.~\ref{fig:cond}). At neutrality the KG conductivity falls from 1.27 to 0.0128~$\eh$ at $\eta=50$~meV, and the KG curve retains a broadening tail of 0.33~$\eh$ at 0.475~eV. The NEGF conductivity of the uniform device vanishes inside the gap as $\eta\to0$. Section~\ref{sec:off} shows how strongly these off-state values depend on $\eta$.
 
-\fig{fig3}{Each value in Table~\ref{tab:pairs} divided by its pristine value. \textbf{a}, Zero-bias sheet conductivities. \textbf{b}, Midgap transmission and currents at 1.5 V. All six gaps lie below the interband cutoff $\Delta=eV=1.5$ eV. Lines join the calculated points.}{fig:sweep}
-At $\Delta=0.4$ eV both conductivities remain close to their pristine values. The ramp retains 62\% of its pristine current, compared with 82\% for the fixed profile (Fig.~\ref{fig:sweep}). Table~\ref{tab:pairs} gives the absolute currents for each gap. At the selected Fermi energy both sheets still have many propagating modes. Under bias the current samples an entire overlap window. Opening the gap narrows this window and reduces the probability of crossing it.
+At $E=1$~eV both materials conduct. KG with $\eta=50$~meV gives 20.1 (pristine) and 15.1~$\eh$ (gapped), and NEGF with $L=1.70$~nm gives 3.83 and 3.30~$\eh$. The gap leaves 75\% of the pristine value in KG and 86\% in NEGF. The absolute values of the two methods should not be compared directly, because the lifetime sets the KG scale and the channel length sets the NEGF scale (Section~\ref{sec:compare}).
 
-At fixed energy in the band, KG conductivity scales inversely with broadening in the Drude limit, while ballistic $GL/W$ scales with channel length for the uniform device. For $|E|>m$ and $(E^2-m^2)/|E|\gg\eta$, Eq.~(\ref{eq:dirac}) reduces to $\sigma_{\rm KG}=(|E|/\eta)(1-m^2/E^2)\,\eh$. The pristine maximum near 3.4~eV rises from 34 to 274~$\eh$ as $\eta$ falls from 100 to 12.5~meV. In the uniform coherent NEGF device each open mode transmits perfectly. The number of open modes per period follows from the lattice dispersion (Appendix~A). With $\epsilon=\sqrt{E^2-m^2}/|t|$,
+\subsection{Transmission coefficient}\label{sec:trans}
+\fig{fig6}{Transmission of the uniform four-cell device under the linear ramp, without broadening. \textbf{a}, Pristine. \textbf{b}, Gapped. Gaps in the curves are energies at which at least one lead has no open mode, so $T=0$.}{fig:bias}
+\topic{Zero bias.}In the uniform device without broadening each open mode transmits perfectly, so $T(E,0)$ is the number of open modes per transverse period. It follows from the lattice dispersion (Appendix~A). With $\epsilon=\sqrt{E^2-m^2}/|t|$,
 \begin{equation}
 T(E,0)=\frac2\pi\begin{cases}\arccos\frac{1-\epsilon}2-\arccos\frac{1+\epsilon}2,&0\le\epsilon<1,\\[2pt]\arccos\frac{\epsilon-1}2,&1\le\epsilon\le3,\end{cases}\qquad T=0\ \text{for}\ |E|<m.\label{eq:modes}
 \end{equation}
-The matrix solver matches this to $3.2\times10^{-4}$ at $\eta=1$~$\mu$eV. In the coherent limit $T$ is independent of length, so $\sigma_{\rm NEGF}$ grows in proportion to $L$: from 1.92 to 15.3~$\eh$ between 0.85 and 6.8~nm for the pristine sheet at 1~eV.
+The pristine spectrum has one zero, at the Dirac point. The gapped spectrum is zero for $|E|<m$ and rises continuously from the band edge. At 1~eV the gap lowers $T$ from 0.277 to 0.238. The right axis of Fig.~\ref{fig:cond}b shows both spectra. The matrix solver matches Eq.~(\ref{eq:modes}) to $3.2\times10^{-4}$ at $\eta=1$~$\mu$eV.
 
-At $\eta=25$~meV the NEGF conductivity is 19\% low at 0.5~eV and 28\% low at 2.7~eV in the pristine sheet. This is absorption. At normal incidence the flux decays by $e^{-2\eta L/\hbar v}=0.86$ over 1.70~nm, and oblique modes take longer to cross.
+\topic{Finite bias, pristine.}Under bias the Dirac points of the two leads move to $\pm eV/2$ (Fig.~\ref{fig:bias}a). The zero splits in two, and $T$ becomes finite between them, where electrons pass from the valence band of one lead into the conduction band of the other. $T(0,V)$ is 0.044, 0.106 and 0.124 at 0.5, 1.5 and 2~V.
 
-\subsection{The off-state measures the broadening}
-\fig{fig4}{Calculated off-state against broadening. \textbf{a}, KG conductivity at $E=0$ on the lattice (symbols) and from Eq.~(\ref{eq:neutral}) (dashed). \textbf{b}, Transmission of the gapped uniform device. The wide band is Eq.~(\ref{eq:modes}), which is zero inside the gap.}{fig:off}
-At $E=0$, Eq.~(\ref{eq:dirac}) becomes
-\begin{equation}
-\sigma_{\rm D}(0)=\frac4\pi\,\frac{\eta^2}{\eta^2+m^2}\,\frac{e^2}{h}.\label{eq:neutral}
-\end{equation}
-For $m=0$ this is $4/\pi$ at any $\eta$ small compared with the bandwidth \cite{ludwig,ando}. The lattice sum gives 1.275 to 1.273~$\eh$ for $\eta=100$ to 12.5~meV (Fig.~\ref{fig:off}a). For $\Delta=1$~eV the conductivity falls from 0.0499 to 0.00081~$\eh$ over the same range. The pristine-to-gapped ratio is 99 at $\eta=50$~meV and 1572 at 12.5~meV, following $1+(m/\eta)^2$. It is a statement about the Lorentzian tail, not about the gap alone.
+\topic{Finite bias, gapped.}The lead gaps are now centred at $\pm eV/2$ (Fig.~\ref{fig:bias}b). For $eV<\Delta$ no energy in the bias window has open modes in both leads. For $eV>\Delta$ a window opens at $|E|<(eV-\Delta)/2$. Electrons in it must cross the forbidden gap. This is Zener tunnelling \cite{zener}: the field tilts the bands until a valence electron can tunnel into the conduction band. At 1.5~V the window is $|E|<0.25$~eV and $T(0,V)$ is 0.024, 23\% of the pristine value. Section~\ref{sec:tunnel} tests this against the uniform-field formula.
 
-These are zero-temperature values. At temperature $\Theta$, $\sigma_{\rm KG}$ must be averaged over $-\partial f/\partial E$. Carriers excited across the gap then add about $4(\kT/\eta)e^{-m/\kT}\,\eh$ at neutrality for $\eta\ll\kT\ll m$. For $\Delta=1$~eV at 300~K this is negligible at the broadenings used here, but it exceeds the Lorentzian tail once $\eta^3<\pi m^2\kT e^{-m/\kT}$, that is for $\eta$ below about 0.4~meV. For gaps of tens of meV, $\kT$ is comparable with $m$ at 300~K. The estimate then fails, and thermal carriers cannot be ignored.
-
-NEGF shows the same problem (Fig.~\ref{fig:off}b). In the gap, $T(0)$ is $1.1\times10^{-5}$, $1.8\times10^{-8}$ and $1.8\times10^{-14}$ at $\eta=25$~meV, 1~meV and 1~$\mu$eV. It scales as $\eta^2$, one factor from the residual density of states of each lead, and the exact value is zero. The pristine value at $E=0$ also vanishes at zero temperature because the uniform sheet has no open mode there. At 300~K thermal carriers give it a finite $\sigma_{\rm NEGF}=0.135\,\eh$ for $N=4$, calculated from the fixed-profile current at $V=0.1$~mV.
-
-\subsection{Doped leads: two routes to \texorpdfstring{$4/\pi$}{4/pi}}
-\fig{fig5}{Neutral channel between doped leads. \textbf{a}, NEGF conductivity of the pristine channel. \textbf{b}, Gapped channels with a lead shift of $-1$~eV, divided by the ideal-contact value of Eq.~(\ref{eq:sech}). The red line is Eq.~(\ref{eq:finite}) for $\Delta=1$~eV. Neither theory has a fitted parameter.}{fig:contacts}
-A real electrode supplies carriers even when the channel is neutral. States from the leads then decay into the channel instead of propagating, and a short, wide channel conducts through their overlapping tails \cite{tworzydlo,katsnelson}. For highly doped leads and transverse wavevector $q$, Appendix~A gives
-\begin{equation}
-T_q=\sech^2\!\Bigl(L\sqrt{q^2+m^2/\hbar^2v^2}\Bigr),\qquad
-\sigma_{\rm NEGF}=\frac4\pi\,\frac{e^2}{h}\int_0^\infty\!\sech^2\!\sqrt{s^2+u^2}\;ds,\qquad u=\frac{mL}{\hbar v}.\label{eq:sech}
-\end{equation}
-For $m=0$ the integral is 1. The conductivity is then $4/\pi\,\eh$ at any length and the Fano factor is 1/3 \cite{tworzydlo}. The lattice gives 1.269, 1.258 and 1.239~$\eh$ at 54.5~nm for lead shifts of $-0.5$, $-1$ and $-1.5$~eV (Fig.~\ref{fig:contacts}a), with Fano factors of 0.334 to 0.337. The small deficit grows with doping, as the lead bands depart from a linear cone. Shot-noise measurements on wide, short devices found a maximum Fano factor of about 1/3 at neutrality \cite{danneau}.
-
-KG and NEGF reach the same coefficient in different limits. KG takes an infinite sheet with finite $\eta$ and zero frequency. NEGF takes a finite, clean strip with ideal doped leads. The minimal conductivity depends on the order of such limits \cite{ziegler}.
-
-A gap separates them. In KG the neutral conductivity falls as $(\eta/m)^2$. With doped leads it falls with length, as $(8/\pi)\sqrt{\pi u}\,e^{-2u}\,\eh$ for $u\gg1$. For $\Delta\le0.4$~eV and $N\ge16$ the lattice lies within about 5\% of Eq.~(\ref{eq:sech}), with $u$ the only parameter. For $\Delta=1$~eV it is up to 34\% lower (Fig.~\ref{fig:contacts}b), because the lead doping $D=1$~eV is not large compared with $m$. Including finite doping gives
-\begin{equation}
-T_q=\left[1+\frac{D^2}{D^2-m^2-\hbar^2v^2q^2}\sinh^2\!\Bigl(L\sqrt{q^2+m^2/\hbar^2v^2}\Bigr)\right]^{-1}\label{eq:finite}
-\end{equation}
-for open lead modes. It reproduces the $N=4$ result within 1.4\%: 0.193 against 0.196~$\eh$. In long channels the lattice rises above it, and at $N=128$ (54.5~nm) it is 28\% above Eq.~(\ref{eq:sech}), because the exact decay constant, $(2/\sqrt3a)\,\mathrm{arcsinh}(m/|t|)$, is 0.6\% smaller than $m/\hbar v$, and this difference accumulates with length.
-
-\subsection{Transmission under bias}
-\fig{fig6}{Transmission of the uniform four-cell device under the linear ramp, without broadening. \textbf{a}, Pristine. \textbf{b}, Gapped. Gaps in the curves are energies at which at least one lead has no open mode, so $T=0$.}{fig:bias}
-At $V=0$ the pristine spectrum has one zero, at the Dirac point (Fig.~\ref{fig:bias}a). Under bias the Dirac points of the two leads move to $\pm eV/2$. The zero splits in two, and $T$ becomes finite between them, where electrons pass from the valence band of one lead into the conduction band of the other. $T(0,V)$ is 0.044, 0.106 and 0.124 at 0.5, 1.5 and 2~V.
-
-In the gapped device the lead gaps are centred at $\pm eV/2$. For $eV<\Delta$ no energy in the bias window has open modes in both leads. For $eV>\Delta$ a window opens at $|E|<(eV-\Delta)/2$. Electrons in it must cross the forbidden gap. This is Zener tunnelling \cite{zener}: the field tilts the bands until a valence electron can tunnel into the conduction band.
-
-In a long, uniform field the tunnelling probability is $\exp[-\pi(m^2+\hbar^2v^2q^2)/\hbar v\F]$ \cite{cheianov,jena}, where $\F=e|V|/L$ is the energy drop per length. Summing over $q$ and the two valleys gives the Landau--Zener form
-\begin{equation}
-T_{\rm LZ}=\frac W\pi\sqrt{\frac\F{\hbar v}}\;\exp\!\left(-\frac{\pi m^2}{\hbar v\F}\right).\label{eq:lz}
-\end{equation}
-\fig{fig7}{\textbf{a}, Transmission at $E=0$ divided by Eq.~(\ref{eq:lz}), for $V=1.2$ to 2.0~V, from the matrix solver at $\eta=1$~$\mu$eV. Symbols for the three gaps are slightly displaced. \textbf{b}, Interband current above threshold for positive bias at 300~K, without broadening. Lines are Eq.~(\ref{eq:onset}).}{fig:zener}
-Equation~(\ref{eq:lz}) assumes that the tunnelling region is much shorter than the channel. Figure~\ref{fig:zener}a tests this. The pristine ratio settles within 0.8\% of 1 at $L=13.6$~nm, and $\Delta=0.4$~eV comes within 8\%. For $\Delta=1$~eV the ratio scatters between 0.68 and 2.1 while $T$ itself spans seven orders of magnitude. There the forbidden region $\Delta/\F$ fills half to 83\% of the channel. Equation~(\ref{eq:lz}) then gives the trend but not the value.
-
-\topic{Polarity.}Reflecting the strip exchanges A and B. For $\Delta=1$~eV the ratio $T(0,+V)/T(0,-V)$ is 0.80 to 0.89 with the linear ramp. Assigning one potential per cell reverses which polarity transmits more: the ratio becomes 1.44 to 1.90. The coarse ramp departs from the linear one by an average of $\mp\F a_{\rm cc}/2$ on A and B, where $a_{\rm cc}$ is the bond length. This acts as an extra mass whose sign depends on where the cells are cut. Inserted in Eq.~(\ref{eq:lz}), it predicts a factor $e^{-2\pi ma_{\rm cc}/\hbar v}=0.46$ between the polarity ratios; the computed factor is 0.42 to 0.62. The remaining asymmetry of the linear ramp is allowed by symmetry and nonreciprocal tunnelling is known in other systems \cite{kitamura}.
-
-\subsection{Onset of the interband current}
-Tunnelling sets the size of the current, but the threshold comes from the leads. Just above $e|V|=\Delta$, with $\delta=e|V|-\Delta$, few modes are open in both leads. Their energy range grows as $\delta$ and their range of $k_y$ as $\sqrt\delta$. The transmission of each mode is proportional to the product of its momenta in the two leads, which adds one more power of $\delta$. Appendix~A gives the leading term, including its prefactor:
-\begin{equation}
-|I_{\rm inter}|\simeq\frac{2e}{h}\,\frac{8\tanh(m/2\kT)}{15\sqrt3\,D_\pm^2}\,\frac{\delta^{5/2}}{|t|\sqrt m}.\label{eq:onset}
-\end{equation}
-Energies are in joules, and the current has the sign of $V$. $D_\pm$ measures how strongly the channel blocks an electron at the threshold $V=\pm\Delta/e$: the current falls as $1/D_\pm^2$. It is a determinant of the channel Hamiltonian, and its size grows roughly exponentially with length because the wave decays through the gap. It alone contains the length, the profile and the polarity. For $N=4$, $D_+=-1.429$ and $D_-=1.359$.
-
-The broadening-free currents follow Eq.~(\ref{eq:onset}) over eight decades of current (Fig.~\ref{fig:zener}b), and at $\delta=10$~$\mu$eV they agree within $10^{-4}$ for $N=4$ to 64 and both polarities. The current is therefore continuous at threshold. The first 5\% deviation appears at $\delta=31$ to 44~meV for $N=4$ to 32 but already at 6.4~meV for $N=64$, because a growing field helps the longest channel most (Appendix~B).
-
-At 300~K carriers above and below both gaps give an intraband background of about $4\times10^{-10}\uA$. This hides the onset in long channels: for $N=32$ and $\delta=12.5$~meV at positive bias the intraband current is 7.8 times the interband current.
-
-The probability of electron--positron pair production in a localised field vanishes near its threshold as the third power of the excess energy in three dimensions \cite{gies}. One fewer transverse dimension gives the power $5/2$ derived in Appendix~A.
-
-\subsection{Current--voltage characteristics}
+\subsection{Current--voltage characteristics}\label{sec:iv}
 \fig{fig8}{Current of the uniform four-cell device at 300~K per transverse period of 2.46~\AA. Blue: pristine. Red: gapped. Solid: ramp. Dashed: fixed profile. Lines have no broadening. The onset in \textbf{b} is drawn from points as close as 10~$\mu$V to threshold; it is steep but continuous. At negative bias the gapped ramp current in \textbf{a} is larger in magnitude. Symbols in \textbf{b} show the gapped device at $\eta=25$~meV with the same two profiles.}{fig:iv}
 \begin{table}[t]\centering\small
 \caption{Current in $\mu$A at positive bias per transverse period (2.46~\AA) at 300~K for $N=4$. Both ramps are resolved by atom, so the last two columns differ from the previous two only in $\eta$.}\label{tab:iv}
@@ -216,12 +187,27 @@ The pristine device has no threshold and conducts at every nonzero bias shown. I
 
 In the pristine sheet the ramp carries 28\% less than the fixed profile at 0.5~V and 35\% less at 1.5~V. Most of this current crosses from valence to conduction band. The junction reflects electrons that arrive at an angle \cite{cheianov}, and the fixed profile has no junction.
 
-At 0.5~V without broadening, the fixed profile gives $2.3\times10^4$ times the gapped ramp current. With the fixed profile each chemical potential moves by $eV/2$ towards a band edge. Well away from zero bias and from threshold the current is thermally activated and rises by a decade every $2\ln10\,\kT/e=119$~mV. With the ramp the band edges move with the chemical potentials and the activation barrier stays constant. From about 0.1~V to 1~V the intraband current stays near $4\times10^{-10}\uA$. The total then rises, at first by Eq.~(\ref{eq:onset}), and reaches $3.2\times10^{-3}\uA$ at 1.05~V and $0.603\uA$ at 1.5~V. At 1~V the pristine ramp current is $9\times10^9$ times the gapped current in this unscreened, defect-free model. The gapped current also depends on polarity: it is $+2.31\uA$ at $+2$~V and $-2.75\uA$ at $-2$~V, for the reason given in Section~3.4.
+At 0.5~V without broadening, the fixed profile gives $2.3\times10^4$ times the gapped ramp current. With the fixed profile each chemical potential moves by $eV/2$ towards a band edge. Well away from zero bias and from threshold the current is thermally activated and rises by a decade every $2\ln10\,\kT/e=119$~mV. With the ramp the band edges move with the chemical potentials and the activation barrier stays constant. From about 0.1~V to 1~V the intraband current stays near $4\times10^{-10}\uA$. The total then rises continuously (Section~\ref{sec:onset}) and reaches $3.2\times10^{-3}\uA$ at 1.05~V and $0.603\uA$ at 1.5~V. At 1~V the pristine ramp current is $9\times10^9$ times the gapped current in this unscreened, defect-free model. The gapped current also depends on polarity: it is $+2.31\uA$ at $+2$~V and $-2.75\uA$ at $-2$~V, as Section~\ref{sec:tunnel} explains.
 
-At 0.5~V the 25~meV broadening used in the course example reverses the order of the two gapped currents. It multiplies the fixed-profile current by 63 and the ramp current by $4.3\times10^6$. Where only one lead is gapped, its residual density of states is proportional to $\eta$. At 0.75~V the computed current falls in proportion to $\eta$, from $9.3\times10^{-5}$ at 100~$\mu$eV to $9.4\times10^{-8}\uA$ at 0.1~$\mu$eV. At 1.5 and 2~V the 25 meV ramp errors are $+16$\% and $-2$\%, respectively.
+The symbols in Fig.~\ref{fig:iv}b and the last two columns of Table~\ref{tab:iv} repeat the gapped currents with a broadening of 25~meV. Section~\ref{sec:off} discusses the difference.
 
-\section{Discussion}
-\subsection{What the two methods answer}
+\subsection{Dependence on the size of the gap}\label{sec:sweep}
+\begin{table}[t]\centering\small
+\caption{Gap sweep for the four transport observables. Both conductivities are at $E_F=1$ eV, zero bias and zero temperature, in $\eh$ (KG: 50 meV broadening; NEGF: 1 $\mu$eV). The uniform device has four cells, $L=1.70$ nm. The last three columns use 1.5 V and zero numerical broadening. $T$ is at midgap with the atomic ramp. Currents are in $\mu$A per 2.46~\AA{} at 300 K.}\label{tab:pairs}
+\begin{tabular}{@{}rrrrrr@{}}\toprule
+$\Delta$ (eV)&$\sigma_{\rm KG}$&$GL/W$&$T(0,V)$&$I_{\rm ramp}$&$I_{\rm fixed}$\\\midrule
+0 & 20.06 & 3.835 & 0.10581 & 7.752 & 11.966\\
+0.1 & 20.01 & 3.828 & 0.10367 & 7.397 & 11.759\\
+0.2 & 19.86 & 3.810 & 0.09908 & 6.693 & 11.287\\
+0.4 & 19.26 & 3.755 & 0.08385 & 4.839 & 9.843\\
+0.7 & 17.61 & 3.582 & 0.05296 & 2.190 & 6.967\\
+1.0 & 15.06 & 3.305 & 0.02391 & 0.603 & 3.843\\\bottomrule
+\end{tabular}\end{table}
+\fig{fig3}{Each value in Table~\ref{tab:pairs} divided by its pristine value. \textbf{a}, Zero-bias sheet conductivities. \textbf{b}, Midgap transmission and currents at 1.5 V. All six gaps lie below the interband cutoff $\Delta=eV=1.5$ eV. Lines join the calculated points.}{fig:sweep}
+At $\Delta=0.4$ eV both conductivities remain close to their pristine values. The ramp retains 62\% of its pristine current, compared with 82\% for the fixed profile (Fig.~\ref{fig:sweep}). Table~\ref{tab:pairs} gives the absolute currents for each gap. At the selected Fermi energy both sheets still have many propagating modes. Under bias the current samples an entire overlap window. Opening the gap narrows this window and reduces the probability of crossing it.
+
+\section{Discussion}\label{sec:discussion}
+\subsection{Comparison of Kubo--Greenwood and NEGF}\label{sec:compare}
 \begin{table}[t]\centering\small
 \caption{The two methods applied to the same Hamiltonian at zero temperature. The formulas were tested against the lattice calculation within the ranges given in the text.}\label{tab:compare}
 \begin{tabular}{@{}>{\raggedright}p{31mm}>{\raggedright}p{58mm}>{\raggedright\arraybackslash}p{68mm}@{}}\toprule
@@ -233,11 +219,15 @@ Neutral, pristine&$(4/\pi)\,\eh$ for small $\eta$&$(4/\pi)\,\eh$ with doped lead
 Neutral, gapped&$(4/\pi)(\eta/m)^2\,\eh$&$\propto\sqrt L\,e^{-2mL/\hbar v}$ with doped leads\\
 Beyond $eV=\Delta$&Not described&Interband tunnelling, Eqs.~(\ref{eq:lz}) and~(\ref{eq:onset})\\\bottomrule
 \end{tabular}\end{table}
-KG gives a property of a material with a chosen lifetime. NEGF gives a property of a device with chosen contacts (Table~\ref{tab:compare}). In the band, the two pristine conductivities are equal in the Dirac limit at $L=\pi\hbar v/4\eta$. At $\eta=50$~meV this is 9.0~nm, close to the mean free path $\hbar v/2\eta=5.8$~nm that KG assumes. The 1.70~nm channel is far shorter, so Fig.~\ref{fig:cond} compares a diffusive sheet with a ballistic one, and NEGF gives the smaller number at 1~eV. The gap also enters differently. The KG conductivity contains the velocity squared and falls to $1-m^2/E^2=0.75$ of its pristine value at 1~eV. The number of ballistic modes is proportional to the momentum and falls only to $\sqrt{1-m^2/E^2}=0.87$. The computed ratios are 0.75 and 0.86.
+KG gives a property of a material with a chosen lifetime. NEGF gives a property of a device with chosen contacts (Table~\ref{tab:compare}). Sections~\ref{sec:off} to~\ref{sec:onset} examine the neutral and high-bias entries.
+
+Inside the band the two conductivities scale differently. KG conductivity varies inversely with the broadening in the Drude limit: for $|E|>m$ and $(E^2-m^2)/|E|\gg\eta$, Eq.~(\ref{eq:dirac}) reduces to $\sigma_{\rm KG}=(|E|/\eta)(1-m^2/E^2)\,\eh$. The pristine maximum near 3.4~eV rises from 34 to 274~$\eh$ as $\eta$ falls from 100 to 12.5~meV. In the coherent uniform device $T$ is independent of length, so $\sigma_{\rm NEGF}$ grows in proportion to $L$: from 1.92 to 15.3~$\eh$ between 0.85 and 6.8~nm for the pristine sheet at 1~eV.
+
+In the band, the two pristine conductivities are equal in the Dirac limit at $L=\pi\hbar v/4\eta$. At $\eta=50$~meV this is 9.0~nm, close to the mean free path $\hbar v/2\eta=5.8$~nm that KG assumes. The 1.70~nm channel is far shorter, so Fig.~\ref{fig:cond} compares a diffusive sheet with a ballistic one, and NEGF gives the smaller number at 1~eV. The gap also enters differently. The KG conductivity contains the velocity squared and falls to $1-m^2/E^2=0.75$ of its pristine value at 1~eV. The number of ballistic modes is proportional to the momentum and falls only to $\sqrt{1-m^2/E^2}=0.87$. The computed ratios are 0.75 and 0.86.
 
 KG suits a sheet much longer than the mean free path, provided $\eta$ comes from a scattering calculation or a measured mobility. Coherent NEGF suits a channel shorter than the mean free path. An off-state should therefore be reported together with what controls it: $\eta$ in KG, and the contacts and length in NEGF.
 
-\subsection{Opening a gap in real graphene}
+\subsection{Opening a gap in real graphene}\label{sec:real}
 \begin{table}[t]\centering\small
 \caption{Length, field and temperature scales for a uniform gap. $L_{100}$: length at which Eq.~(\ref{eq:sech}) falls to 1\% of $4/\pi$ (zero temperature, ideal doped leads). $\F_0=\pi m^2/\hbar v$: field at which the exponent of Eq.~(\ref{eq:lz}) is 1. $\Theta_{100}=m/(k_{\rm B}\ln100)$: temperature at which the thermal factor $e^{-m/\kT}$ is 1\%.}\label{tab:real}
 \begin{tabular}{@{}lrrrr@{}}\toprule
@@ -254,7 +244,65 @@ This study&1000&3.7&1400&1260\\\bottomrule
 
 \topic{Gaps near 1~eV.}Narrow ribbons and chemical bonding can give larger gaps. An armchair ribbon seven atoms wide has a gap of 2.3~eV \cite{ruffieux}. The first carbon layer on SiC, ordered by annealing, is a semiconductor with a gap of 0.6~eV and a room-temperature mobility above 5000~cm$^2$\,V$^{-1}$\,s$^{-1}$ \cite{seg}. Hydrogen adsorbed in a moir\'e pattern also opens a gap \cite{balog}, and fully fluorinated graphene is an insulator with an optical gap of 3~eV \cite{fluoro}. The 1~eV used here lies in this range. Bonding to a substrate or to adsorbed atoms also changes the hopping between the remaining $p_z$ orbitals. Here only the staggered onsite potential varies, with the hopping and geometry fixed, so the results isolate the effect of the mass.
 
-\topic{Consequences.}At 300~K the thermal factor $e^{-m/\kT}$ is 0.46 to 0.76 for the measured hBN gaps in Table~\ref{tab:real}. Suppressing the zero-temperature conductance of an ideal doped-lead channel a hundredfold takes roughly 100 to 270~nm. At $\F_0/e$, about 0.3 to 2~V/$\mu$m, the normal-incidence transmission in a long uniform field is $e^{-1}$. A finite channel close to its band-overlap threshold can transmit far less, as Eq.~(\ref{eq:onset}) requires. Increasing the gap reduces $L_{100}$ as $1/\Delta$ and increases $\F_0$ as $\Delta^2$. Predicting an on/off ratio for a specific device requires its contacts, screening and scattering at finite temperature.
+\topic{Consequences.}Table~\ref{tab:real} estimates what each gap means for a device. Sections~\ref{sec:doped} and~\ref{sec:tunnel} give the formulas behind the length and field scales. At 300~K the thermal factor $e^{-m/\kT}$ is 0.46 to 0.76 for the measured hBN gaps in Table~\ref{tab:real}. Suppressing the zero-temperature conductance of an ideal doped-lead channel a hundredfold takes roughly 100 to 270~nm. At $\F_0/e$, about 0.3 to 2~V/$\mu$m, the normal-incidence transmission in a long uniform field is $e^{-1}$. A finite channel close to its band-overlap threshold can transmit far less, as Eq.~(\ref{eq:onset}) requires. Increasing the gap reduces $L_{100}$ as $1/\Delta$ and increases $\F_0$ as $\Delta^2$. Predicting an on/off ratio for a specific device requires its contacts, screening and scattering at finite temperature.
+
+\subsection{How the broadening affects the off-state}\label{sec:off}
+\fig{fig4}{Calculated off-state against broadening. \textbf{a}, KG conductivity at $E=0$ on the lattice (symbols) and from Eq.~(\ref{eq:neutral}) (dashed). \textbf{b}, Transmission of the gapped uniform device. The wide band is Eq.~(\ref{eq:modes}), which is zero inside the gap.}{fig:off}
+At $E=0$, Eq.~(\ref{eq:dirac}) becomes
+\begin{equation}
+\sigma_{\rm D}(0)=\frac4\pi\,\frac{\eta^2}{\eta^2+m^2}\,\frac{e^2}{h}.\label{eq:neutral}
+\end{equation}
+For $m=0$ this is $4/\pi$ at any $\eta$ small compared with the bandwidth \cite{ludwig,ando}. The lattice sum gives 1.275 to 1.273~$\eh$ for $\eta=100$ to 12.5~meV (Fig.~\ref{fig:off}a). For $\Delta=1$~eV the conductivity falls from 0.0499 to 0.00081~$\eh$ over the same range. The pristine-to-gapped ratio is 99 at $\eta=50$~meV and 1572 at 12.5~meV, following $1+(m/\eta)^2$. It is a statement about the Lorentzian tail, not about the gap alone.
+
+These are zero-temperature values. At temperature $\Theta$, $\sigma_{\rm KG}$ must be averaged over $-\partial f/\partial E$. Carriers excited across the gap then add about $4(\kT/\eta)e^{-m/\kT}\,\eh$ at neutrality for $\eta\ll\kT\ll m$. For $\Delta=1$~eV at 300~K this is negligible at the broadenings used here, but it exceeds the Lorentzian tail once $\eta^3<\pi m^2\kT e^{-m/\kT}$, that is for $\eta$ below about 0.4~meV. For gaps of tens of meV, $\kT$ is comparable with $m$ at 300~K. The estimate then fails, and thermal carriers cannot be ignored.
+
+NEGF shows the same problem (Fig.~\ref{fig:off}b). In the gap, $T(0)$ is $1.1\times10^{-5}$, $1.8\times10^{-8}$ and $1.8\times10^{-14}$ at $\eta=25$~meV, 1~meV and 1~$\mu$eV. It scales as $\eta^2$, one factor from the residual density of states of each lead, and the exact value is zero. The pristine value at $E=0$ also vanishes at zero temperature because the uniform sheet has no open mode there. At 300~K thermal carriers give it a finite $\sigma_{\rm NEGF}=0.135\,\eh$ for $N=4$, calculated from the fixed-profile current at $V=0.1$~mV.
+
+Inside the band, broadening lowers the NEGF result instead (symbols in Fig.~\ref{fig:cond}b). At $\eta=25$~meV the NEGF conductivity is 19\% low at 0.5~eV and 28\% low at 2.7~eV in the pristine sheet. This is absorption. At normal incidence the flux decays by $e^{-2\eta L/\hbar v}=0.86$ over 1.70~nm, and oblique modes take longer to cross.
+
+The effect on the current depends on the bias (Table~\ref{tab:iv}). At 0.5~V the 25~meV broadening used in the course example reverses the order of the two gapped currents. It multiplies the fixed-profile current by 63 and the ramp current by $4.3\times10^6$. Where only one lead is gapped, its residual density of states is proportional to $\eta$. At 0.75~V the computed current falls in proportion to $\eta$, from $9.3\times10^{-5}$ at 100~$\mu$eV to $9.4\times10^{-8}\uA$ at 0.1~$\mu$eV. At 1.5 and 2~V the 25 meV ramp errors are $+16$\% and $-2$\%, respectively.
+
+\subsection{Doped leads: two routes to \texorpdfstring{$4/\pi$}{4/pi}}\label{sec:doped}
+\fig{fig5}{Neutral channel between doped leads. \textbf{a}, NEGF conductivity of the pristine channel. \textbf{b}, Gapped channels with a lead shift of $-1$~eV, divided by the ideal-contact value of Eq.~(\ref{eq:sech}). The red line is Eq.~(\ref{eq:finite}) for $\Delta=1$~eV. Neither theory has a fitted parameter.}{fig:contacts}
+A real electrode supplies carriers even when the channel is neutral. States from the leads then decay into the channel instead of propagating, and a short, wide channel conducts through their overlapping tails \cite{tworzydlo,katsnelson}. For highly doped leads and transverse wavevector $q$, Appendix~A gives
+\begin{equation}
+T_q=\sech^2\!\Bigl(L\sqrt{q^2+m^2/\hbar^2v^2}\Bigr),\qquad
+\sigma_{\rm NEGF}=\frac4\pi\,\frac{e^2}{h}\int_0^\infty\!\sech^2\!\sqrt{s^2+u^2}\;ds,\qquad u=\frac{mL}{\hbar v}.\label{eq:sech}
+\end{equation}
+The conductance gives the average current but not how steadily it flows. An electron that meets a barrier either crosses or returns, so the charge arrives at random times and the current fluctuates. This is shot noise. The Fano factor compares it with the noise of electrons that arrive independently. It is 0 for perfectly transmitted modes, 1 for weak tunnelling and 1/3 for a diffusive metal. One matrix element connects neighbouring cells at each $k_y$, so there is at most one mode with transmission $T_{k_y}$, and the zero-temperature Fano factor is $\sum T_{k_y}(1-T_{k_y})/\sum T_{k_y}$.
+
+For $m=0$ the integral in Eq.~(\ref{eq:sech}) is 1. The conductivity is then $4/\pi\,\eh$ at any length and the Fano factor is 1/3 \cite{tworzydlo}. The lattice gives 1.269, 1.258 and 1.239~$\eh$ at 54.5~nm for lead shifts of $-0.5$, $-1$ and $-1.5$~eV (Fig.~\ref{fig:contacts}a), with Fano factors of 0.334 to 0.337. The small deficit grows with doping, as the lead bands depart from a linear cone. Shot-noise measurements on wide, short devices found a maximum Fano factor of about 1/3 at neutrality \cite{danneau}.
+
+KG and NEGF reach the same coefficient in different limits. KG takes an infinite sheet with finite $\eta$ and zero frequency. NEGF takes a finite, clean strip with ideal doped leads. The minimal conductivity depends on the order of such limits \cite{ziegler}.
+
+A gap separates them. In KG the neutral conductivity falls as $(\eta/m)^2$. With doped leads it falls with length, as $(8/\pi)\sqrt{\pi u}\,e^{-2u}\,\eh$ for $u\gg1$. For $\Delta\le0.4$~eV and $N\ge16$ the lattice lies within about 5\% of Eq.~(\ref{eq:sech}), with $u$ the only parameter. For $\Delta=1$~eV it is up to 34\% lower (Fig.~\ref{fig:contacts}b), because the lead doping $D=1$~eV is not large compared with $m$. Including finite doping gives
+\begin{equation}
+T_q=\left[1+\frac{D^2}{D^2-m^2-\hbar^2v^2q^2}\sinh^2\!\Bigl(L\sqrt{q^2+m^2/\hbar^2v^2}\Bigr)\right]^{-1}\label{eq:finite}
+\end{equation}
+for open lead modes. It reproduces the $N=4$ result within 1.4\%: 0.193 against 0.196~$\eh$. In long channels the lattice rises above it, and at $N=128$ (54.5~nm) it is 28\% above Eq.~(\ref{eq:sech}), because the exact decay constant, $(2/\sqrt3a)\,\mathrm{arcsinh}(m/|t|)$, is 0.6\% smaller than $m/\hbar v$, and this difference accumulates with length.
+
+\subsection{Zener tunnelling and polarity}\label{sec:tunnel}
+Section~\ref{sec:trans} attributed the transmission of the gapped device under bias to Zener tunnelling. In a long, uniform field the tunnelling probability is $\exp[-\pi(m^2+\hbar^2v^2q^2)/\hbar v\F]$ \cite{cheianov,jena}, where $\F=e|V|/L$ is the energy drop per length. Summing over $q$ and the two valleys gives the Landau--Zener form
+\begin{equation}
+T_{\rm LZ}=\frac W\pi\sqrt{\frac\F{\hbar v}}\;\exp\!\left(-\frac{\pi m^2}{\hbar v\F}\right).\label{eq:lz}
+\end{equation}
+\fig{fig7}{\textbf{a}, Transmission at $E=0$ divided by Eq.~(\ref{eq:lz}), for $V=1.2$ to 2.0~V, from the matrix solver at $\eta=1$~$\mu$eV. Symbols for the three gaps are slightly displaced. \textbf{b}, Interband current above threshold for positive bias at 300~K, without broadening. Lines are Eq.~(\ref{eq:onset}).}{fig:zener}
+Equation~(\ref{eq:lz}) assumes that the tunnelling region is much shorter than the channel. Figure~\ref{fig:zener}a tests this. The pristine ratio settles within 0.8\% of 1 at $L=13.6$~nm, and $\Delta=0.4$~eV comes within 8\%. For $\Delta=1$~eV the ratio scatters between 0.68 and 2.1 while $T$ itself spans seven orders of magnitude. There the forbidden region $\Delta/\F$ fills half to 83\% of the channel. Equation~(\ref{eq:lz}) then gives the trend but not the value.
+
+\topic{Polarity.}Reflecting the strip exchanges A and B. For $\Delta=1$~eV the ratio $T(0,+V)/T(0,-V)$ is 0.80 to 0.89 with the linear ramp. Assigning one potential per cell reverses which polarity transmits more: the ratio becomes 1.44 to 1.90. The coarse ramp departs from the linear one by an average of $\mp\F a_{\rm cc}/2$ on A and B, where $a_{\rm cc}$ is the bond length. This acts as an extra mass whose sign depends on where the cells are cut. Inserted in Eq.~(\ref{eq:lz}), it predicts a factor $e^{-2\pi ma_{\rm cc}/\hbar v}=0.46$ between the polarity ratios; the computed factor is 0.42 to 0.62. The remaining asymmetry of the linear ramp is allowed by symmetry and nonreciprocal tunnelling is known in other systems \cite{kitamura}.
+
+\subsection{Onset of the interband current}\label{sec:onset}
+Tunnelling sets the size of the current, but the threshold comes from the leads. Just above $e|V|=\Delta$, with $\delta=e|V|-\Delta$, few modes are open in both leads. Their energy range grows as $\delta$ and their range of $k_y$ as $\sqrt\delta$. The transmission of each mode is proportional to the product of its momenta in the two leads, which adds one more power of $\delta$. Appendix~A gives the leading term, including its prefactor:
+\begin{equation}
+|I_{\rm inter}|\simeq\frac{2e}{h}\,\frac{8\tanh(m/2\kT)}{15\sqrt3\,D_\pm^2}\,\frac{\delta^{5/2}}{|t|\sqrt m}.\label{eq:onset}
+\end{equation}
+Energies are in joules, and the current has the sign of $V$. $D_\pm$ measures how strongly the channel blocks an electron at the threshold $V=\pm\Delta/e$: the current falls as $1/D_\pm^2$. It is a determinant of the channel Hamiltonian, and its size grows roughly exponentially with length because the wave decays through the gap. It alone contains the length, the profile and the polarity. For $N=4$, $D_+=-1.429$ and $D_-=1.359$.
+
+The broadening-free currents follow Eq.~(\ref{eq:onset}) over eight decades of current (Fig.~\ref{fig:zener}b), and at $\delta=10$~$\mu$eV they agree within $10^{-4}$ for $N=4$ to 64 and both polarities. The current is therefore continuous at threshold. The first 5\% deviation appears at $\delta=31$ to 44~meV for $N=4$ to 32 but already at 6.4~meV for $N=64$, because a growing field helps the longest channel most (Appendix~B).
+
+At 300~K carriers above and below both gaps give an intraband background of about $4\times10^{-10}\uA$. This hides the onset in long channels: for $N=32$ and $\delta=12.5$~meV at positive bias the intraband current is 7.8 times the interband current.
+
+The probability of electron--positron pair production in a localised field vanishes near its threshold as the third power of the excess energy in three dimensions \cite{gies}. One fewer transverse dimension gives the power $5/2$ derived in Appendix~A.
 
 \section{Limitations}
 Screening redistributes the imposed voltage drop. In a slowly varying potential the exponent in Eq.~(\ref{eq:lz}) becomes $-2\int\kappa\,dx$, with $\kappa$ the local decay constant across the forbidden region. A steeper local field shortens the forbidden path and increases tunnelling. A flatter profile there lowers the current even at the same applied voltage. Equal doping in both leads preserves the threshold at $e|V|=\Delta$ but shifts the overlap relative to the chemical potentials and adds intraband current.
@@ -262,9 +310,13 @@ Screening redistributes the imposed voltage drop. In a slowly varying potential 
 Figure~\ref{fig:cond}a holds the lifetime fixed at $\hbar/(2\eta)$ across the band and omits changes in the scattering rate with energy. Inelastic scattering can transfer energy between electrons and phonons, allowing carriers to reach final states outside the elastic overlap in Fig.~\ref{fig:bias}. Further-neighbour hopping between sites on the same sublattice breaks the electron--hole symmetry of the nearest-neighbour bands and shifts the conductivity peaks. Interactions can renormalise the velocity and gap, changing both the decay length in Eq.~(\ref{eq:sech}) and the field scale in Eq.~(\ref{eq:lz}). A spatially varying mass on hBN also changes the local band edges along the path.
 
 \section{Conclusions}
-At $E_F=1$ eV, opening a 1 eV gap lowers the KG conductivity from 20.1 to 15.1~$\eh$ and the uniform four-cell NEGF conductivity from 3.83 to 3.30~$\eh$ (Table~\ref{tab:pairs}). At 1.5 V under the linear ramp, the gap cuts midgap transmission to 23\% of the pristine value. It also narrows the interband energy window from 1.5 to 0.5 eV, so the current falls further, to 7.8\%. For neutral leads the interband contribution opens continuously as $(e|V|-\Delta)^{5/2}$, with a coefficient set by the threshold determinant.
+At $E_F=1$ eV, opening a 1 eV gap lowers the KG conductivity from 20.1 to 15.1~$\eh$ and the uniform four-cell NEGF conductivity from 3.83 to 3.30~$\eh$ (Table~\ref{tab:pairs}). At 1.5 V under the linear ramp, the gap cuts midgap transmission to 23\% of the pristine value. It also narrows the interband energy window from 1.5 to 0.5 eV, so the current falls further, to 7.8\%.
 
-At zero temperature and neutrality, pristine KG and the ideal doped-lead strip both give $4/\pi$ in sheet units. With a gap, the KG Dirac result scales as $(\eta/m)^2$ for $\eta\ll m$, while the ideal doped-lead result scales as $\sqrt{u}\exp(-2u)$ for $u=mL/(\hbar v)\gg1$. The uniform device has a different off-state: at half the threshold bias a numerical width of 25 meV raises its ramp current by over six orders of magnitude. Removing that width separates the intraband background from the onset of tunnelling.
+The two methods describe different systems. KG gives the conductivity of an infinite sheet with a chosen lifetime, and NEGF gives the conductance of a finite channel with chosen contacts. At 1~eV the gap leaves 75\% of the pristine conductivity in KG, which weights the velocity squared, and 86\% in NEGF, which counts open modes. KG suits sheets much longer than the mean free path, and coherent NEGF suits shorter channels.
+
+A real gap needs inequivalent sublattices, confinement or chemical bonding. Boron nitride substrates give reported gaps of 14--40~meV, far below the 1~eV used here and too small to suppress thermal carriers strongly at 300~K. Narrow ribbons and bonded or functionalised layers reach 0.6~eV and above.
+
+The deeper tests concern the off-state and the onset. At zero temperature and neutrality, pristine KG and the ideal doped-lead strip both give $4/\pi$ in sheet units. With a gap, the KG Dirac result scales as $(\eta/m)^2$ for $\eta\ll m$, while the ideal doped-lead result scales as $\sqrt{u}\exp(-2u)$ for $u=mL/(\hbar v)\gg1$. The uniform device has a different off-state: at half the threshold bias a numerical width of 25 meV raises its ramp current by over six orders of magnitude. Removing that width separates the intraband background from the onset of tunnelling. For neutral leads the interband current then opens continuously as $(e|V|-\Delta)^{5/2}$, with a coefficient set by the threshold determinant.
 
 \appendix
 \section{Derivations}
@@ -316,27 +368,27 @@ Recursive $G_{1N}$ against full inversion, $N=4$, $\eta=1$~meV, leads undoped an
 \bibitem{fisher} D. S. Fisher and P. A. Lee, Phys. Rev. B \textbf{23}, 6851 (1981). \doi{10.1103/PhysRevB.23.6851}.
 \bibitem{datta} S. Datta, \emph{Electronic Transport in Mesoscopic Systems} (Cambridge University Press, Cambridge, 1995). \doi{10.1017/CBO9780511805776}.
 \bibitem{buttiker} M. B\"uttiker, Phys. Rev. B \textbf{33}, 3020 (1986). \doi{10.1103/PhysRevB.33.3020}.
-\bibitem{ludwig} A. W. W. Ludwig et al., Phys. Rev. B \textbf{50}, 7526 (1994). \doi{10.1103/PhysRevB.50.7526}.
-\bibitem{ando} N. H. Shon and T. Ando, J. Phys. Soc. Jpn. \textbf{67}, 2421 (1998). \doi{10.1143/JPSJ.67.2421}.
-\bibitem{tworzydlo} J. Tworzyd\l o et al., Phys. Rev. Lett. \textbf{96}, 246802 (2006). \doi{10.1103/PhysRevLett.96.246802}.
-\bibitem{katsnelson} M. I. Katsnelson, Eur. Phys. J. B \textbf{51}, 157 (2006). \doi{10.1140/epjb/e2006-00203-1}.
-\bibitem{danneau} R. Danneau et al., Phys. Rev. Lett. \textbf{100}, 196802 (2008). \doi{10.1103/PhysRevLett.100.196802}.
-\bibitem{ziegler} K. Ziegler, Phys. Rev. B \textbf{75}, 233407 (2007). \doi{10.1103/PhysRevB.75.233407}.
 \bibitem{zener} C. Zener, Proc. R. Soc. Lond. A \textbf{145}, 523 (1934). \doi{10.1098/rspa.1934.0116}.
 \bibitem{cheianov} V. V. Cheianov and V. I. Fal'ko, Phys. Rev. B \textbf{74}, 041403 (2006). \doi{10.1103/PhysRevB.74.041403}.
-\bibitem{jena} D. Jena et al., Appl. Phys. Lett. \textbf{93}, 112106 (2008). \doi{10.1063/1.2983744}.
-\bibitem{kitamura} S. Kitamura, N. Nagaosa and T. Morimoto, Commun. Phys. \textbf{3}, 63 (2020). \doi{10.1038/s42005-020-0328-0}.
-\bibitem{gies} H. Gies and G. Torgrimsson, Phys. Rev. D \textbf{95}, 016001 (2017). \doi{10.1103/PhysRevD.95.016001}.
 \bibitem{han} T. Han et al., Phys. Rev. Lett. \textbf{126}, 146402 (2021). \doi{10.1103/PhysRevLett.126.146402}.
 \bibitem{kim} H. Kim et al., Nano Lett. \textbf{18}, 7732 (2018). \doi{10.1021/acs.nanolett.8b03423}.
 \bibitem{sic} S. Y. Zhou et al., Nat. Mater. \textbf{6}, 770 (2007). \doi{10.1038/nmat2003}.
 \bibitem{rotenberg} E. Rotenberg et al., Nat. Mater. \textbf{7}, 258 (2008). \doi{10.1038/nmat2154a}.
 \bibitem{ribbon} M. Y. Han et al., Phys. Rev. Lett. \textbf{98}, 206805 (2007). \doi{10.1103/PhysRevLett.98.206805}.
 \bibitem{bilayer} Y. Zhang et al., Nature \textbf{459}, 820 (2009). \doi{10.1038/nature08105}.
-\bibitem{seg} J. Zhao et al., Nature \textbf{625}, 60 (2024). \doi{10.1038/s41586-023-06811-0}.
 \bibitem{ruffieux} P. Ruffieux et al., ACS Nano \textbf{6}, 6930 (2012). \doi{10.1021/nn3021376}.
+\bibitem{seg} J. Zhao et al., Nature \textbf{625}, 60 (2024). \doi{10.1038/s41586-023-06811-0}.
 \bibitem{balog} R. Balog et al., Nat. Mater. \textbf{9}, 315 (2010). \doi{10.1038/nmat2710}.
 \bibitem{fluoro} R. R. Nair et al., Small \textbf{6}, 2877 (2010). \doi{10.1002/smll.201001555}.
+\bibitem{ludwig} A. W. W. Ludwig et al., Phys. Rev. B \textbf{50}, 7526 (1994). \doi{10.1103/PhysRevB.50.7526}.
+\bibitem{ando} N. H. Shon and T. Ando, J. Phys. Soc. Jpn. \textbf{67}, 2421 (1998). \doi{10.1143/JPSJ.67.2421}.
+\bibitem{tworzydlo} J. Tworzyd\l o et al., Phys. Rev. Lett. \textbf{96}, 246802 (2006). \doi{10.1103/PhysRevLett.96.246802}.
+\bibitem{katsnelson} M. I. Katsnelson, Eur. Phys. J. B \textbf{51}, 157 (2006). \doi{10.1140/epjb/e2006-00203-1}.
+\bibitem{danneau} R. Danneau et al., Phys. Rev. Lett. \textbf{100}, 196802 (2008). \doi{10.1103/PhysRevLett.100.196802}.
+\bibitem{ziegler} K. Ziegler, Phys. Rev. B \textbf{75}, 233407 (2007). \doi{10.1103/PhysRevB.75.233407}.
+\bibitem{jena} D. Jena et al., Appl. Phys. Lett. \textbf{93}, 112106 (2008). \doi{10.1063/1.2983744}.
+\bibitem{kitamura} S. Kitamura, N. Nagaosa and T. Morimoto, Commun. Phys. \textbf{3}, 63 (2020). \doi{10.1038/s42005-020-0328-0}.
+\bibitem{gies} H. Gies and G. Torgrimsson, Phys. Rev. D \textbf{95}, 016001 (2017). \doi{10.1103/PhysRevD.95.016001}.
 \end{thebibliography}\endgroup
 \input{sourcecode}
 \end{document}

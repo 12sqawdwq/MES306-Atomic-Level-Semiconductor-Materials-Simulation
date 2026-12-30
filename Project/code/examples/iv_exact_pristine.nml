@@ -1,4 +1,4 @@
-! Report Figs. 6 and 8, Table 2: I-V without broadening and T(E) at bias negf_vmax.
+! Report Figs. 3 and 4, Table 1: I-V without broadening and T(E) at bias negf_vmax.
 ! The ramp potential is linear in atomic position. negf_eta is not used.
 &sim_params
   task_mode       = 'exact'

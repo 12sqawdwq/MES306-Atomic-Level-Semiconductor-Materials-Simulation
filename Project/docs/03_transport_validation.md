@@ -2,7 +2,7 @@
 
 > These results use η = 25 meV. The [coherent-limit review](04_coherent_limit_review.md) shows that the gapped low-bias currents and in-gap transmission below are dominated by that choice. Use them as controls, not as physical on/off ratios.
 
-In the current [report](../report/report.pdf), Fig. 16 and Table 7 isolate the effect of broadening, Table 8 compares grid refinements with the solver without broadening, and Fig. 17 shows the current peaks that an early energy window missed.
+In the current [report](../report/MES306TCcw2-ZiyuZhao-2362409.pdf), Fig. 16 and Table 7 isolate the effect of broadening, Table 8 compares grid refinements with the solver without broadening, and Fig. 17 shows the current peaks that an early energy window missed.
 
 Opening a 1 eV gap reduces low-bias current in both models. At +1.50 V the assumed voltage profile changes the gapped current by 68%. The difference is much larger than the grid changes below. Neither model solves electrostatics self-consistently.
 

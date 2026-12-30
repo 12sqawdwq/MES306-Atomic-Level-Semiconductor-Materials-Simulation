@@ -1,4 +1,4 @@
-! Report Fig. 5a: neutral pristine channel of 32 cells between leads doped by 1 eV.
+! Report Fig. 7a: neutral pristine channel of 32 cells between leads doped by 1 eV.
 ! GL/W should be near 4/pi e^2/h = 1.273 and the Fano factor near 1/3.
 &sim_params
   task_mode       = 'channel'
