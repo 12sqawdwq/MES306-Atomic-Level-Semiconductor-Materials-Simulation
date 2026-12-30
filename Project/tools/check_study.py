@@ -12,7 +12,7 @@ NEW = Path(sys.argv[1]).resolve()
 DATA = Path(__file__).resolve().parents[1] / "data"
 CASES = ("pristine", "gapped")
 TABLES = ["kg_neutrality", "contacts", "zener", "onset", "onset_held", "iv_matrix", "iv_subgap", "length",
-          "broadening_1500mV", "bands", "dos", "resolved", "thermal"]
+          "broadening_1500mV", "bands", "dos", "resolved", "thermal", "gap_sweep"]
 TABLES += [f"{kind}_{case}" for kind in ("trans", "spectra", "iv") for case in CASES]
 TABLES += [f"iv_{case}_25meV" for case in CASES]
 TABLES += [f"kg_{case}_{eta}meV" for case in CASES for eta in ("100", "50", "25", "12.5")]
@@ -60,6 +60,10 @@ check('bands at Gamma, M and K (eV)', abs(bands[[0, 120, 240], 3:] -
       np.hypot(np.array([8.1, 2.7, 0])[:, None], [0, 0.2, 0.5])), 1e-6)
 dos = new['dos']
 check('integrated DOS per cell including spin', abs(np.sum(dos[:, 1:], axis=0) * 0.05 - 4), 1e-6)
+low = dos[(dos[:, 0] > 0) & (dos[:, 0] < 0.3)]
+cell_area = np.sqrt(3) * 2.46**2 / 2
+hv = np.sqrt(3) * 2.46 * 2.7 / 2
+check('pristine low-energy DOS vs Dirac cone', ratio(low[:, 1], 2 * cell_area * low[:, 0] / (np.pi * hv**2)), 0.01)
 for column, gap in ((2, 0.4), (3, 1)):
     check('DOS inside gap', dos[abs(dos[:, 0]) < gap/2, column], 0)
 resolved = new['resolved']
@@ -67,10 +71,20 @@ if np.any((resolved[:, 1:] < -1e-12) | (resolved[:, 1:] > 1+1e-8)):
     fail('mode transmission outside the single-channel range')
 check('full-zone momentum grid', abs(resolved[:, 0] - np.arange(1200)/1200), 1e-8)
 check('opposite transverse momenta', abs(resolved[1:, 1:] - resolved[:0:-1, 1:]), 1e-7)
-for col, case in ((1, 'pristine'), (3, 'gapped')):
-    s = new['spectra_' + case]
-    check('mean of resolved modes vs real-energy spectrum',
-          abs(np.mean(resolved[:, col]) - s[s[:, 0] == 0, 4]), 1e-6)
+sweep = new['gap_sweep']
+check('gap settings', abs(sweep[:, 0] - [0, 0.1, 0.2, 0.4, 0.7, 1]), 0)
+check('mean of resolved modes vs real-energy spectrum',
+      abs(np.mean(resolved[:, 1:], axis=0) - sweep[[0, 3, 5], 3]), 1e-6)
+if np.any(np.diff(sweep[:, 1:], axis=0) >= 0):
+    fail('expected decreasing in-band conductivities, midgap T and currents across the selected gaps')
+for case, row in zip(CASES, sweep[[0, -1]]):
+    kg = new[f'kg_{case}_50meV']
+    t = new[f'trans_{case}']
+    s = new[f'spectra_{case}']
+    iv = new[f'iv_{case}']
+    ref = [kg[kg[:, 0] == 1, 1].item(), 8 * np.sqrt(3) * t[t[:, 0] == 1, 3].item(),
+           s[s[:, 0] == 0, 4].item(), *iv[iv[:, 0] == 1.5, 3:5][0]]
+    check(f'{case} gap sweep vs original spectra and currents', ratio(row[1:], ref), 1e-6)
 thermal = new['thermal']
 check('thermal current components sum to ramp current', ratio(thermal[:, 3]+thermal[:, 4], thermal[:, 5]), 1e-7)
 if np.any(thermal[thermal[:, 2] <= thermal[:, 0], 3] != 0):

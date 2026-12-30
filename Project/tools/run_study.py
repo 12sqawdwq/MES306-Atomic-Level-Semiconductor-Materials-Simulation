@@ -106,13 +106,15 @@ dx, dy = np.diff(xy, axis=0).T
 distance = np.r_[0, np.cumsum(np.sqrt(dx**2 + dy**2 + dx*dy))]
 save("bands.dat", "s/|b1| k1 k2 positive_energy(eV): gap0 gap0.4 gap1", np.column_stack(
     [distance, xy, *(band(*xy.T, g) for g in (0, 0.4, 1))]))
-axis = (np.arange(720) + 0.5) / 720
+axis = (np.arange(4800) + 0.5) / 4800
 edges = np.linspace(-8.2, 8.2, 329)
-cols = []
-for gap in (0, 0.4, 1):
-    e = band(axis[:, None], axis[None, :], gap).ravel()
-    counts = sum(np.histogram(sign * e, edges)[0] for sign in (-1, 1))
-    cols.append(2 * counts / (len(e) * np.diff(edges)))  # two spins per state
+counts = np.zeros((3, len(edges) - 1))
+for block in np.array_split(axis, 48):
+    kinetic = band(block[:, None], axis[None, :], 0)
+    for i, gap in enumerate((0, 0.4, 1)):
+        e = np.hypot(kinetic, gap / 2)
+        counts[i] += np.histogram(e, edges)[0] + np.histogram(-e, edges)[0]
+cols = 2 * counts / (len(axis)**2 * np.diff(edges))  # two spins per state
 save("dos.dat", "bin_center(eV) DOS(states/eV/primitive_cell): gap0 gap0.4 gap1", np.column_stack(
     [(edges[:-1] + edges[1:]) / 2, *cols]))
 
@@ -130,6 +132,19 @@ for gap in (0, 0.1, 0.4, 1):
                      negf_nv=3, negf_vmin=0.5, negf_vmax=1.5, negf_ne=2)
         rows.extend([gap, temp, *row[:5]] for row in iv)
 save('thermal.dat', 'gap(eV) temperature(K) V inter intra ramp fixed (currents in uA)', rows)
+
+# A matched comparison at fixed Fermi energy (conductivity) and bias (T and I).
+rows = []
+for gap in (0, 0.1, 0.2, 0.4, 0.7, 1):
+    kg = fortran('kubo', task_mode='kubo', gap_delta=gap, kg_nkx=750, kg_nky=750,
+                 kg_ne=1, kg_emin=1.0, kg_eta=0.05)
+    channel = fortran('channel', task_mode='channel', gap_delta=gap, negf_ne=1, negf_emin=1.0,
+                      negf_eta=COHERENT, negf_nky=8000, negf_vmax=0.0)
+    iv = fortran('exact_iv', task_mode='exact', gap_delta=gap, negf_nv=1, negf_vmin=1.5,
+                 negf_vmax=1.5, negf_ramp='atom', negf_ne=3, negf_emin=-0.01, negf_emax=0.01)
+    spectrum = np.loadtxt(TMP / 'run_exact_trans.dat')
+    rows.append([gap, kg[3], channel[2], spectrum[1, 1], iv[3], iv[4]])
+save('gap_sweep.dat', 'gap(eV) KG(1eV) GL/W(1eV) T(0,1.5V) I_ramp(1.5V,uA) I_fixed(1.5V,uA)', rows)
 
 # 0. Recursive Green function against inversion of the whole device matrix.
 CHECK = Path(__file__).resolve().parents[1] / "code/examples/check_negf.nml"

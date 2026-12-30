@@ -43,19 +43,46 @@ The full workflow needs Python 3 with NumPy, GNU Fortran and LAPACK. Tables must
 
 ## Laboratory record and figure plan
 
-The laboratory record follows the main results so that the original figure, equation and table numbers remain stable. Each experiment pairs a command, input or solver excerpt with a measurement and a check. The appendices cover the following questions:
+The [report](../report/report.pdf) uses `gap_sweep.dat` for Table 1. Appendices C–G connect each measurement to the code or input that produced it. The six terminal captures show the build and inverse check, conductivity examples, valley sampling, two temperatures, a rejected input and the final comparison. File stems below refer to [`data/study`](../data/study/).
 
-| Appendix | Figures | Question and evidence in `data/study` |
-|---|---|---|
-| C | Terminal captures | What did the build, full-inverse check, KG and exact examples actually print? Which file and column produced the plotted quantity? |
-| D | 8–10 | Where is the gap, and why is a DOS peak different from a conductivity peak? `bands`, `dos`, `kg_*meV`, `kg_neutrality` |
-| E | 11–13 | Which transverse modes transmit, and what changes with length and contacts? `length`, `resolved`, `contacts` |
-| F | 14–17 | Which currents are thermal, numerical or interband? `thermal`, `iv_subgap`, `broadening_1500mV`, `zener`, `onset_held`, `onset` |
-| G | 18 and validation records | What can grid refinement and cross-solver comparisons rule out? `iv_matrix`, `iv_pristine`, `iv_gapped`, `spectra_*` |
+| Item | Question | Marking item | Evidence |
+|---|---|---|---|
+| Fig. 1 | Which sites and contacts move under bias? | Methods | Lattice schematic |
+| Fig. 2 | How does the gap change each conductivity? | KG and NEGF conductivity | `kg_*_50meV`, `trans_*` |
+| Fig. 3 | What survives as the width vanishes? | KG and transmission | `kg_neutrality`, `trans_gapped` |
+| Fig. 4 | When do doped leads reproduce the neutral KG value? | NEGF conductivity | `contacts` |
+| Fig. 5 | Where do the biased leads share propagating modes? | Transmission | `spectra_*` |
+| Fig. 6 | When do the field and threshold laws apply? | Transmission and I–V | `zener`, `onset` |
+| Fig. 7 | How much does moving the bands change the current? | I–V | `iv_*` |
+| Fig. 8 | Where are the saddle points and DOS peaks? | KG mechanism | `bands`, `dos` |
+| Fig. 9 | How does the gap change the valley curvature? | KG mechanism | `bands`, `dos` |
+| Fig. 10 | Does rescaling by the width collapse the KG curves? | KG conductivity | `kg_*meV` |
+| Fig. 11 | Which quantity is independent of length? | NEGF conductivity | `length` |
+| Fig. 12 | Which transverse modes reach the drain? | Transmission | `resolved` |
+| Fig. 13 | How does partition noise distinguish the conducting modes? | NEGF conductivity | `contacts` |
+| Fig. 14 | How does temperature redistribute current? | I–V | `thermal` |
+| Fig. 15 | Is the leakage a broadening effect? | I–V | `iv_subgap`, `broadening_1500mV` |
+| Fig. 16 | What changes with the potential profile? | Transmission and I–V | `zener`, `onset_held` |
+| Fig. 17 | When is the interband onset visible over the background? | I–V | `onset` |
+| Fig. 18 | Which mesh limits accuracy at each bias? | I–V | `iv_matrix`, `iv_pristine`, `iv_gapped` |
+| Table 1 | Do all four observables fall at the same rate across six gaps? | All four calculations | `gap_sweep` |
+| Table 2 | How large are the fixed and ramp currents? | I–V | `iv_pristine`, `iv_gapped` |
+| Table 3 | What sets the conductivity scale in each method? | Discussion | Eqs. 3, 6–8 |
+| Table 4 | What do measured gaps imply for a device? | Discussion | Cited measurements and Eqs. 8, 10 |
+| Table 5 | Which independent checks test the solvers? | Methods and code | `check_negf`, `check_study.py` |
+| Table 6 | Which output file and column should be read? | Code | `code/examples` |
+| Table 7 | What does each input control? | Code | `tb_params.f90` |
+| Table 8 | How far do the high-symmetry energies move? | KG mechanism | `bands` |
+| Table 9 | Does the neutral lattice result follow the continuum limit? | KG conductivity | `kg_neutrality` |
+| Table 10 | How does the gap affect noise at two lengths? | NEGF conductivity | `contacts` |
+| Table 11 | Which intervals enter the ramp integral? | I–V | Lead edges in `tb_exact.f90` |
+| Table 12 | Do the two current components compensate? | I–V | `thermal` |
+| Table 13 | Can a stable integral hide a changed spectrum? | Transmission and I–V | `broadening_1500mV` |
+| Table 14 | How large is the error at 1.5 V? | I–V | `iv_matrix`, `iv_pristine`, `iv_gapped` |
 
-`run_study.py` evaluates the closed-form lattice energies along Γ–M–K–Γ and counts the states on a separate 720 × 720 midpoint mesh. The DOS bins include both spins and both bands. The Fortran `resolved` mode evaluates a full period of 1200 transverse momenta at zero energy and 1.5 V. The exact solver separates thermal and interband currents at 100–350 K for gaps of 0, 0.1, 0.4 and 1 eV. The temperature sweep changes reservoir occupations only. It does not model phonon scattering or a temperature-dependent gap.
+`run_study.py` evaluates the lattice energies along Γ–M–K–Γ and counts both bands and spins on a separate 4800 × 4800 midpoint mesh. `check_study.py` tests the symmetry points, integrated DOS, gap and low-energy Dirac slope. The Fortran `resolved` task samples 1200 transverse momenta at zero energy and 1.5 V. Their mean must agree with the real-energy result to within 10⁻⁶ absolute for gaps of 0, 0.4 and 1 eV. Both ends of the six-gap sweep must reproduce the original spectra, conductivities and currents.
 
-`check_study.py` checks the symmetry-point energies, DOS integral and gap, momentum grid, mode bounds and reflection symmetry. The mean of the full-zone probabilities must agree with the real-energy spectrum for both endpoint gaps to within 10⁻⁶ absolute. At 300 K the current components must match the original sweep, and the interband term must vanish at and below threshold.
+The exact solver separates intraband and interband currents at 100–350 K for gaps of 0, 0.1, 0.4 and 1 eV. Only the Fermi occupations change. The checker compares both endpoint gaps at 300 K with the original bias sweep, tests the component sum and requires zero interband current at and below threshold.
 
 ## Follow-up checks
 

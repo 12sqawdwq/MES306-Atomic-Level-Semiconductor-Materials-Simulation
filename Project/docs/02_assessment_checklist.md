@@ -1,6 +1,6 @@
 # MES306TC assessment checklist
 
-Use the [M2 validation record](03_transport_validation.md) to distinguish the original control and the matched-grid model comparison when preparing the figures and report.
+For the current report, use the [figure and table index](04_coherent_limit_review.md#laboratory-record-and-figure-plan). Table 1 compares six gaps at matched settings. Appendices C–G trace the calculations to the inputs, Fortran code, terminal output and validation tests. The checklist below records the earlier [M2 controls](03_transport_validation.md), including their finite-broadening currents.
 
 The official brief (`Project for the Assessment.pdf`, kept locally) lists deliverables on page 1 and five equally weighted items on page 2. The checks below are proposed ways to demonstrate correctness, not additional grading rules. Apply each calculation check to both pristine and 1.0 eV gapped graphene.
 

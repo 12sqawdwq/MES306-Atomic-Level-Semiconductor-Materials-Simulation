@@ -26,14 +26,14 @@ Each run prints the output files it wrote and one key value. They appear in `Pro
 
 Four more inputs support the report. `doped_leads` gives GL/W near 4/π and a Fano factor near 1/3. `iv_matrix_pristine` and `iv_matrix_gapped` repeat the I–V with the general matrix solver. `check_negf` tests the recursive Green function against inversion of the whole device matrix; it prints its result and writes no file.
 
-Run `./tb_transport examples/resolved.nml` to inspect a single valley or the full transverse zone. `valley_resolved.dat` contains reduced momentum `ky*a/(2π)` and transmission at `negf_emin` and `negf_vmax`. There are `negf_nky` rows on [0, 1), with no repeated endpoint. See the [laboratory record and figure plan](docs/04_coherent_limit_review.md#laboratory-record-and-figure-plan) for the band, DOS, momentum and temperature sweeps.
+Run `./tb_transport examples/resolved.nml` to sample the full transverse zone (Fig. 12). `valley_resolved.dat` contains reduced momentum `ky*a/(2π)` and transmission at `negf_emin` and `negf_vmax`. There are `negf_nky` rows on [0, 1), with no repeated endpoint. The [laboratory record](report/laboratory.tex) includes six terminal captures and source excerpts read directly from `code/`. The [figure and table index](docs/04_coherent_limit_review.md#laboratory-record-and-figure-plan) links the six-gap comparison, bands, DOS, momentum and temperature sweeps to the saved data.
 
 The header of `main.f90` lists all task modes and their files. The program stops with an error if an input is invalid or if the energy grid does not cover the bias window and band edges. The `negf` task and the inputs `input_pristine.nml` and `input_gap1.0.nml` are finite-broadening **controls**, not the report's results.
 
 To rebuild the figures and the PDF from the saved tables, run from `Project` with Gnuplot and pdfLaTeX:
 
 ```bash
-for n in 1 2 3 4 5 6 7; do gnuplot -c tools/study.gp $n; done
+for n in $(seq 1 18); do gnuplot -c tools/study.gp "$n"; done
 cd report && pdflatex -halt-on-error report.tex && pdflatex -halt-on-error report.tex
 ```
 
